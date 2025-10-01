@@ -68,13 +68,15 @@ elif branch == "PROD":
         }
     }
 
+
 import utils_sharepoint as usharepoint
 
 
 #### DEFINE PATHS
 data_dir = os.getenv("DATASETS")
 base_local_path = data_dir + r"\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}"
-
+path_sharepoint_file_MAIN = 'db_products_FOOD_V1.xlsx'
+path_sharepoint_file_A = 'A_db_FOOD_products_translation_check.xlsx'
 
 #### NEEDED TO USE TABLE RESOURCES IN LIBRARY
 BASE_UTILS_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../CHR-UTILS/FLASK-COMPONENTS'))
@@ -131,22 +133,24 @@ def landing(department):
 ### SYNC DATABASES-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @app.route('/<department>/sync_sharepoint_folder')
 def sync_sharepoint_folder(department): 
+	#CONFIG SHAREPOINT
 	dep_config = None
-
 	if branch == "DEV":
 		dep_config = CONFIG["default"]
 	elif branch == "PROD":
 		dep_config = CONFIG["departments"].get(department.upper())
-
 	if not dep_config:
 		abort(404, f"No config found for department: {department}")
     
 	sharepoint_site_main = dep_config["sharepoint_site_main"]
 	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_images"].format(department=department)
 	path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department)
-            
+	
+	#DOWNLOAD FOLDERS        
 	usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, base_local_path)   
 	usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_images, base_local_path+'\IMAGES')  
+	
+	#RETURN
 	return render_template(
 		'success.html',
 		title="Folder Synced Successfully!",
@@ -157,10 +161,85 @@ def sync_sharepoint_folder(department):
 	)
 	
 	
+@app.route('/<department>/sync_db_products')
+def sync_db_products(department):
+	#CONFIG SHAREPOINT
+	dep_config = None
+	if branch == "DEV":
+		dep_config = CONFIG["default"]
+	elif branch == "PROD":
+		dep_config = CONFIG["departments"].get(department.upper())
+	if not dep_config:
+		abort(404, f"No config found for department: {department}")
+		
+	sharepoint_site_main = dep_config["sharepoint_site_main"]
+	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_images"].format(department=department)
+		
 	
-@app.route('/sync_db_products')
-def sync_db_products():
-    return "Syncing DB Products..."
+	
+	#GET SHAREPOINT EN-CORP from MAIN EXCEL
+	file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_main, sharepoint_lib,path_sharepoint_folder, path_sharepoint_file_MAIN)
+	target_wb = load_workbook(file_stream_target)
+	file_stream_source  = utils_sharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_2, sharepoint_lib,path_sharepoint_folder_2, path_sharepoint_file_A)
+	source_wb = load_workbook(file_stream_source)
+
+
+	for sheet_name in source_wb.sheetnames:
+		if sheet_name in [ 'I structure-process-templates', 'tabel templates']:
+			continue
+		else:
+			print(sheet_name)
+			source_ws = source_wb[sheet_name]
+			target_ws = target_wb[sheet_name]
+
+			products_to_sync = set()
+
+			for row_idx in range(1, source_ws.max_row + 1):
+				cell_value = source_ws.cell(row=row_idx, column=1).value  # Product name
+				cell_value2 = source_ws.cell(row=row_idx, column=3).value  # Status
+				version_cell_value = source_ws.cell(row=row_idx, column=6).value
+
+				if str(cell_value2).strip().lower() == '6-ok':
+					print('sync:', cell_value)
+
+					# Handle versioning
+					current_version = str(version_cell_value).strip() if version_cell_value else ""
+					if current_version.startswith(today_version_prefix + "v"):
+						try:
+							current_v = int(current_version.split("v")[-1])
+						except ValueError:
+							current_v = 0
+						new_version = f"{today_version_prefix}v{current_v + 1}"
+					else:
+						new_version = f"{today_version_prefix}v1"
+
+					# Update the version cell
+					source_ws.cell(row=row_idx, column=6).value = new_version
+					print(f"Updated version: {new_version}")
+
+					# Track this product
+					products_to_sync.add(cell_value)
+
+			# Now sync all the collected rows for this sheet
+			print(products_to_sync)
+			sync_rows_by_item_number(source_ws, target_ws, products_to_sync, key_col_idx=1)
+			for row in target_ws.iter_rows(min_row=1, max_row=target_ws.max_row,min_col=1, max_col=target_ws.max_column):
+				for cell in row:
+					cell.alignment = Alignment(vertical='top', wrap_text=True)
+
+	# Save once after all sheets processed
+	updated_file_stream = io.BytesIO()
+	target_wb.save(updated_file_stream)
+	updated_file_stream.seek(0)
+	
+	print(updated_file_stream)
+	# Upload once
+	utils_sharepoint.file_to_sharepoint(sharepoint_site,sharepoint_lib,path_sharepoint_folder,path_sharepoint_file_MAIN,updated_file_stream)
+	# Build SharePoint file links (adjust as needed for real URLs)
+	main_file_url = "https://christeyns.sharepoint.com/:x:/r/sites/CorporateFoodHygiene-TDS/_layouts/15/Doc.aspx?sourcedoc=%7B2E43FA99-C929-4EE8-916E-54582ED8EA37%7D&file=db_products_FOOD_V1.xlsx&action=default&mobileredirect=true"
+	a_file_url = "https://christeyns.sharepoint.com/:x:/r/sites/TDSCorporateFoodHygiene-countrychecks/_layouts/15/Doc.aspx?sourcedoc=%7BAE7B9D31-A584-49BC-A88B-26FF63A64200%7D&file=A_db_FOOD_products_translation_check.xlsx&action=default&mobileredirect=true"
+
+	return render_template("SYNCED_2.html", main_file_url=main_file_url, a_file_url=a_file_url)
 
 @app.route('/translate')
 def translate():
