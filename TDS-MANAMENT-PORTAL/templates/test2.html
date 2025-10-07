@@ -1,0 +1,72 @@
+<div class="filter-container" data-table="generateprototypes">
+  <label>Status:</label>
+  <select id="StatusFilter" onchange="applyFilters('generateprototypes')">
+    <option value="all">All</option>
+    <option value="Open">Open</option>
+    <option value="Closed">Closed</option>
+  </select>
+
+  <label>Batch:</label>
+  <select id="BatchFilter" onchange="applyFilters('generateprototypes')">
+    <option value="all">All</option>
+    <option value="123">123</option>
+    <option value="124">124</option>
+  </select>
+</div>
+
+<table id="generateprototypes">
+  <thead>
+    <tr>
+      <th>Select</th>
+      <th>Status</th>
+      <th>Batch</th>
+      <th>Product</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><input type="checkbox"></td>
+      <td>Open</td>
+      <td>123</td>
+      <td>Widget A</td>
+    </tr>
+    <tr>
+      <td><input type="checkbox"></td>
+      <td>Closed</td>
+      <td>124</td>
+      <td>Widget B</td>
+    </tr>
+    <tr>
+      <td><input type="checkbox"></td>
+      <td>Open</td>
+      <td>124</td>
+      <td>Widget C</td>
+    </tr>
+  </tbody>
+</table>
+
+<script>
+function applyFilters(tableId) {
+    const table = document.getElementById(tableId);
+    const tbody = table.tBodies[0];
+    const rows = Array.from(tbody.rows);
+
+    // get filter values
+    const status = document.getElementById('StatusFilter').value;
+    const batch = document.getElementById('BatchFilter').value;
+
+    rows.forEach(row => {
+        const rowStatus = row.cells[1].textContent.trim(); // Status column
+        const rowBatch = row.cells[2].textContent.trim();  // Batch column
+
+        let show = true;
+        if (status !== 'all' && rowStatus !== status) show = false;
+        if (batch !== 'all' && rowBatch !== batch) show = false;
+
+        row.style.display = show ? '' : 'none';
+    });
+}
+</script>
+
+
+

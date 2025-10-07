@@ -14,11 +14,22 @@ import warnings
 warnings.filterwarnings('ignore')
 warnings.simplefilter(action="ignore")
 
+
+#### DEFINE FIXED PATHS
+data_dir = os.getenv("DATASETS")
+base_local_path = data_dir + r"\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}"
+path_sharepoint_file_MAIN = r'db_products_{department}.xlsx'
+print(path_sharepoint_file_MAIN)
+
+
 ### SET UP APP
 basedir = os.path.abspath(os.path.dirname(__file__))    #define path
 local_templates = os.path.join(os.path.dirname(__file__), "templates")
 shared_base = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-BASE")
 shared_landing_page = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-LANDING-PAGE")
+shared_table = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-TABLE_MS")
+shared_tablefilter = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-TABLE-FILTER_MS")
+shared_buttons = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-BUTTONS")
 shared_success_page = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-SUCCESS")
 
 app = Flask(__name__, static_folder="static")
@@ -28,9 +39,13 @@ app.jinja_loader = ChoiceLoader([
     FileSystemLoader(local_templates),
     FileSystemLoader(shared_base),
     FileSystemLoader(shared_landing_page),
+    FileSystemLoader(shared_table),
+    FileSystemLoader(shared_tablefilter),
     FileSystemLoader(shared_success_page),
+    FileSystemLoader(shared_buttons),
 ])
 
+#### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #### DEFINE BRANCH
 subprocess.run(["git", "config", "--global", "--add", "safe.directory", "*"], check=True) #everyone can pull from every directory
 branch = subprocess.check_output( ["git", "rev-parse", "--abbrev-ref", "HEAD"], universal_newlines=True).strip()
@@ -41,11 +56,13 @@ if branch == "DEV":
     sys.path.insert(0, '..\\..\\..\\CHR-UTILS')
     sharepoint_lib = "Documents"
     CONFIG = {
-        "default": {
-            "sharepoint_site_main": "christeyns.sharepoint.com:/sites/TDSCREATION",
-            "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCREATION",
-            "path_sharepoint_folder_main": r"General/{department}/TDS {department}",
-            "path_sharepoint_folder_images": r"General/{department}/IMAGES_picto-graph-logo",
+		"default": {
+			"sharepoint_site_main": "christeyns.sharepoint.com:/sites/TDSCREATION",
+			"sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCREATION",
+			"path_sharepoint_folder_main": r"General/{department}/TDS {department}",
+			"path_sharepoint_folder_images": r"General/{department}/IMAGES_picto-graph-logo",
+			"sheet_name_en_corp" : 'EN-corp',
+			"sheet_name_headers" :'IV reps-addresses-sections (B)'
         }
     }
 
@@ -54,10 +71,18 @@ elif branch == "PROD":
     sharepoint_lib = "Documents"
     CONFIG = {
         "departments": {
-            "FOOD HYGIENE": {
+			"FOOD HYGIENE": {
+				"sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporateFoodHygiene-TDS",
+				"sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporateFoodHygiene-countrychecks",
+				"path_sharepoint_folder_main": "General/TDS FOOD",
+				"path_sharepoint_folder_images": "General/IMAGES_picto-graph-logo",
+				"sheet_name_en_corp" : 'EN-corp',
+				"sheet_name_headers" : 'IV reps-addresses-sections (B)'
+            },
+            "FOOD HYGIENE AGRI": {
                 "sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporateFoodHygiene-TDS",
                 "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporateFoodHygiene-countrychecks",
-                "path_sharepoint_folder_main": "General/TDS FOOD",
+                "path_sharepoint_folder_main": "General/TDS AGRI",
                 "path_sharepoint_folder_images": "General/IMAGES_picto-graph-logo",
             },
             "TEXTILE CARE": {
@@ -67,24 +92,33 @@ elif branch == "PROD":
             },
         }
     }
-
-
+    
+import utils as u
 import utils_sharepoint as usharepoint
 
+def sharepoint_config(department):
+	dep_config = None
+	if branch == "DEV":
+		dep_config = CONFIG["default"]
+	elif branch == "PROD":
+		dep_config = CONFIG["departments"].get(department.upper())
+	if not dep_config:
+		abort(404, f"No config found for department: {department}")
 
-#### DEFINE PATHS
-data_dir = os.getenv("DATASETS")
-base_local_path = data_dir + r"\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}"
-path_sharepoint_file_MAIN = 'db_products_FOOD_V1.xlsx'
-path_sharepoint_file_A = 'A_db_FOOD_products_translation_check.xlsx'
+	sharepoint_site_main = dep_config["sharepoint_site_main"]
+	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_main"].format(department=department)
+	path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department)
+	sheet_name_en_corp = dep_config["sheet_name_en_corp"]
+	sheet_name_headers = dep_config["sheet_name_headers"]
+	return(sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,sheet_name_en_corp,sheet_name_headers)
+#### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 
 #### NEEDED TO USE TABLE RESOURCES IN LIBRARY
 BASE_UTILS_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../CHR-UTILS/FLASK-COMPONENTS'))
 @app.route('/utils_static/<path:filename>')
 def utils_static(filename):
     return send_from_directory(BASE_UTILS_PATH, filename)
-
-
 
 
 @app.route('/')
@@ -96,13 +130,9 @@ def home():
 def landing(department):
 	actions = [
         {
-            "type": "dropdown",
-            "id": "syncdatabase",
+            "type": "button",
             "label": "Sync Databases",
-            "items": [
-                {"label": "Sync SharePoint Folder", "url": url_for('sync_sharepoint_folder', department=department)},
-                {"label": "Sync DB Products", "url": url_for('sync_db_products', department=department)}
-            ]
+            "url": url_for('sync_databases', department=department)
         },
         {
             "type": "button",
@@ -131,56 +161,14 @@ def landing(department):
     
 
 ### SYNC DATABASES-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-@app.route('/<department>/sync_sharepoint_folder')
-def sync_sharepoint_folder(department): 
-	#CONFIG SHAREPOINT
-	dep_config = None
-	if branch == "DEV":
-		dep_config = CONFIG["default"]
-	elif branch == "PROD":
-		dep_config = CONFIG["departments"].get(department.upper())
-	if not dep_config:
-		abort(404, f"No config found for department: {department}")
-    
-	sharepoint_site_main = dep_config["sharepoint_site_main"]
-	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_images"].format(department=department)
-	path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department)
-	
-	#DOWNLOAD FOLDERS        
-	usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, base_local_path)   
-	usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_images, base_local_path+'\IMAGES')  
-	
-	#RETURN
-	return render_template(
-		'success.html',
-		title="Folder Synced Successfully!",
-		message=(
-			f"SharePoint folder: {path_sharepoint_folder} - Local folder: {base_local_path}\n"
-			f"SharePoint folder: {path_sharepoint_folder_images} - Local folder: {images_path}"
-		)
-	)
-	
-	
-@app.route('/<department>/sync_db_products')
-def sync_db_products(department):
-	#CONFIG SHAREPOINT
-	dep_config = None
-	if branch == "DEV":
-		dep_config = CONFIG["default"]
-	elif branch == "PROD":
-		dep_config = CONFIG["departments"].get(department.upper())
-	if not dep_config:
-		abort(404, f"No config found for department: {department}")
-		
-	sharepoint_site_main = dep_config["sharepoint_site_main"]
-	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_images"].format(department=department)
-		
-	
-	
+@app.route('/<department>/sync_databases')
+def sync_databases(department):
+	### CONFIG SHAREPOINT
+	sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,sheet_name_en_corp,sheet_name_headers = sharepoint_config(department)
 	#GET SHAREPOINT EN-CORP from MAIN EXCEL
 	file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_main, sharepoint_lib,path_sharepoint_folder, path_sharepoint_file_MAIN)
 	target_wb = load_workbook(file_stream_target)
-	file_stream_source  = utils_sharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_2, sharepoint_lib,path_sharepoint_folder_2, path_sharepoint_file_A)
+	file_stream_source  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_2, sharepoint_lib,path_sharepoint_folder_2, path_sharepoint_file_A)
 	source_wb = load_workbook(file_stream_source)
 
 
@@ -234,28 +222,105 @@ def sync_db_products(department):
 	
 	print(updated_file_stream)
 	# Upload once
-	utils_sharepoint.file_to_sharepoint(sharepoint_site,sharepoint_lib,path_sharepoint_folder,path_sharepoint_file_MAIN,updated_file_stream)
+	usharepoint.file_to_sharepoint(sharepoint_site_main,sharepoint_lib,path_sharepoint_folder,path_sharepoint_file_MAIN,updated_file_stream)
 	# Build SharePoint file links (adjust as needed for real URLs)
 	main_file_url = "https://christeyns.sharepoint.com/:x:/r/sites/CorporateFoodHygiene-TDS/_layouts/15/Doc.aspx?sourcedoc=%7B2E43FA99-C929-4EE8-916E-54582ED8EA37%7D&file=db_products_FOOD_V1.xlsx&action=default&mobileredirect=true"
 	a_file_url = "https://christeyns.sharepoint.com/:x:/r/sites/TDSCorporateFoodHygiene-countrychecks/_layouts/15/Doc.aspx?sourcedoc=%7BAE7B9D31-A584-49BC-A88B-26FF63A64200%7D&file=A_db_FOOD_products_translation_check.xlsx&action=default&mobileredirect=true"
 
 	return render_template("SYNCED_2.html", main_file_url=main_file_url, a_file_url=a_file_url)
 
-@app.route('/translate')
-def translate():
-    return "Translating database..."
 
-@app.route('/generate_prototype_tds')
-def generate_prototype_tds():
-    return "Generating prototypes..."
+### TRANSLATE DATABASES-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# 1. landing page for translation
+@app.route('/translate')   
+def translate():  ### this definition starts when clicking on 'Translate button' in TDS_PORTAL_FH.html    -> url above is used and html translate.html is shown
+	### CONFIG SHAREPOINT
+	sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,sheet_name_en_corp,sheet_name_headers = sharepoint_config(department)
+	### GET SHAREPOINT EN-CORP from MAIN EXCEL
+	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder, path_sharepoint_file_MAIN)
+	df_en_corp = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_en_corp).astype(str)
+
+
+	### GET SHAREPOINT EN-CORP_headers from MAIN EXCEL
+	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder, path_sharepoint_file_MAIN)
+	df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
+
+	df_for_translation = df_en_corp[df_en_corp['A_Status'] == '4-ready to translate']
+	df_for_translation = df_for_translation[['A_Product_Name','A_Version','A_Status','A_Product_description']]
+	df_for_translation = df_for_translation.to_dict(orient='records')
+	df_languages = df_headers[['B_Language_country', 'PYTHON_iso']].rename(columns={'B_Language_country': 'name','PYTHON_iso': 'code'})
+	languages = df_languages[['name', 'code']] 
+	return render_template('TRANSLATE.html', data=df_for_translation, languages=languages.to_dict(orient='records'))
+
+### GENERATE TDS--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# 1. landing page for prototype tds
+@app.route('/<department>/generate_prototype_tds') ### this definition starts when clicking on 'generate_prototype_tds button' in TDS_PORTAL_FH.html    -> url above is used and html GENERATE_PROTOTYPE_TDS.html is shown
+def generate_prototype_tds(department): 
+	### CONFIG SHAREPOINT
+	sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,sheet_name_en_corp,sheet_name_headers = sharepoint_config(department)
+	path_sharepoint_file_MAIN = path_sharepoint_file_MAIN.format(department=department)
+	### GET SHAREPOINT EN-CORP from MAIN EXCEL
+	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
+	df_en_corp = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_en_corp).astype(str)
+
+	### GET SHAREPOINT EN-CORP_headers from MAIN EXCEL
+	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
+	df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
+                                                                                                          
+	columns = {"A_Product_Name": "Product Name","A_Product_description": "Product Description","A_Status": "Status","A_SEQUENCE":"Batch","A_Version": "TDS Version","A_Template": "TDS Template"}
+	df_for_prototypes = df_en_corp[list(columns.keys())]
+	df_for_prototypes = df_for_prototypes.to_dict(orient='records')
+	
+	return render_template('GENERATE_PROTOTYPE.html', data=df_for_prototypes, columns=columns, department = department)
+	
+	
 
 @app.route('/generate_final_tds')
 def generate_final_tds():
     return "Generating final versions..."
 
-### HOME ->  URL: http://grafana.christeyns.com:3101/TDS_PORTAL_FH
-@app.route('/TDS_PORTAL_FH')        
-def TDS_PORTAL_FH(): 
-	 return render_template('TDS_PORTAL_FH.html')    
-	 
+
 	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+# ~ @app.route('/<department>/sync_sharepoint_folder')
+# ~ def sync_sharepoint_folder(department): 
+	# ~ #CONFIG SHAREPOINT
+	# ~ dep_config = None
+	# ~ if branch == "DEV":
+		# ~ dep_config = CONFIG["default"]
+	# ~ elif branch == "PROD":
+		# ~ dep_config = CONFIG["departments"].get(department.upper())
+	# ~ if not dep_config:
+		# ~ abort(404, f"No config found for department: {department}")
+    
+	# ~ sharepoint_site_main = dep_config["sharepoint_site_main"]
+	# ~ path_sharepoint_folder_main = dep_config["path_sharepoint_folder_images"].format(department=department)
+	# ~ path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department)
+	
+	# ~ #DOWNLOAD FOLDERS        
+	# ~ usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, base_local_path)   
+	# ~ usharepoint.download_sharepoint_folder(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_images, base_local_path+'\IMAGES')  
+	
+	# ~ #RETURN
+	# ~ return render_template(
+		# ~ 'success.html',
+		# ~ title="Folder Synced Successfully!",
+		# ~ message=(
+			# ~ f"SharePoint folder: {path_sharepoint_folder} - Local folder: {base_local_path}\n"
+			# ~ f"SharePoint folder: {path_sharepoint_folder_images} - Local folder: {images_path}"
+		# ~ )
+	# ~ )
