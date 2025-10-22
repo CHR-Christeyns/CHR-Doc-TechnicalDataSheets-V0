@@ -14,6 +14,8 @@
     {% set url = url_for('landing', department=department) %}
     {% include "base.html" %}
     
+    {% include "spinner.html" %}	
+    
     <!-- MAIN CONTENT - Reuse other components -->
     <div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
 
@@ -36,7 +38,9 @@
 				{% include "tablefilter.html" %}	
 			</div>
 			<div class="button-container">
-				{% set button_id = "generateprototypesbutton" %}
+				{% set button_id = "button_after_selection" %}  <!-- when using button_after_selection button_id need sto be "button_after_selection" -->
+				{% set button_label = "Generate Prototypes" %}
+				{% set endpoint_url = '/' ~ department ~ '/generation_prototypes' %}
 				{% include "button_after_selection.html" %}	
             </div>
 						
@@ -46,12 +50,13 @@
 			{% set table_id = "generateprototypes" %}
 			{% set selectable = True %}
 			{% set id_field = "A_Product_Name" %}
-			{% include "table.html"%}
+			{% include "table_temp.html"%}
 			{% else %}
 			<p style="text-align: center; color: red;">No items for prototype generation available.</p>
 			{% endif %}
 		</div>
     </div>
 
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </body>
 </html>

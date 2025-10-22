@@ -4,20 +4,25 @@
 # - Christeyns-Base
 
 ### IMPORT PACKAGES
-from flask import Flask, render_template, request, send_from_directory,url_for
+from flask import Flask, render_template, request, send_from_directory,url_for,Response
 from jinja2 import ChoiceLoader, FileSystemLoader
+import pandas as pd
 import sys
 import os.path
 import subprocess
+import traceback
 import warnings
 
 warnings.filterwarnings('ignore')
 warnings.simplefilter(action="ignore")
 
+sys.path.insert(0, 'Library')   
+import helper_functions_TDS_GENERATION_PROTOTYPE as generate_prototype
+
 
 #### DEFINE FIXED PATHS
 data_dir = os.getenv("DATASETS")
-base_local_path = data_dir + r"\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}"
+base_local_path = data_dir + r'\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}'
 path_sharepoint_file_MAIN = r'db_products_{department}.xlsx'
 print(path_sharepoint_file_MAIN)
 
@@ -30,6 +35,7 @@ shared_landing_page = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONE
 shared_table = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-TABLE_MS")
 shared_tablefilter = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-TABLE-FILTER_MS")
 shared_buttons = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-BUTTONS")
+shared_spinner = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-SPINNER")
 shared_success_page = os.path.join("..", "..", "..", "CHR-UTILS", "FLASK-COMPONENTS", "FLASK-SUCCESS")
 
 app = Flask(__name__, static_folder="static")
@@ -43,6 +49,7 @@ app.jinja_loader = ChoiceLoader([
     FileSystemLoader(shared_tablefilter),
     FileSystemLoader(shared_success_page),
     FileSystemLoader(shared_buttons),
+    FileSystemLoader(shared_spinner),
 ])
 
 #### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -96,6 +103,7 @@ elif branch == "PROD":
 import utils as u
 import utils_sharepoint as usharepoint
 
+
 def sharepoint_config(department):
 	dep_config = None
 	if branch == "DEV":
@@ -111,6 +119,10 @@ def sharepoint_config(department):
 	sheet_name_en_corp = dep_config["sheet_name_en_corp"]
 	sheet_name_headers = dep_config["sheet_name_headers"]
 	return(sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,sheet_name_en_corp,sheet_name_headers)
+	
+def server_config(department):
+	return(base_local_path)	
+	
 #### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -120,12 +132,12 @@ BASE_UTILS_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..
 def utils_static(filename):
     return send_from_directory(BASE_UTILS_PATH, filename)
 
-
+### TEST ROUTE -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @app.route('/')
 def home():
     return "Hello, Flask! TEST TDS MANAGEMENT PORTAL"
 
-
+### LANDING PAGE-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 @app.route('/<department>/TDS PORTAL')
 def landing(department):
 	actions = [
@@ -253,16 +265,25 @@ def translate():  ### this definition starts when clicking on 'Translate button'
 	return render_template('TRANSLATE.html', data=df_for_translation, languages=languages.to_dict(orient='records'))
 
 ### GENERATE TDS--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# 1. landing page for prototype tds
+# 1. General function to download generated files
+@app.route("/<department>/download_file/<filename>")
+def download_file(filename,department):
+	base_local_path = server_config(department)
+	base_local_path=base_local_path.format(department=department)
+	app.config["UPLOAD_FOLDER_PDF"] = base_local_path + '/TDS - PDF'
+	print(base_local_path + '/TDS - PDF')
+	return send_from_directory(app.config["UPLOAD_FOLDER_PDF"], filename)
+
+# 2. landing page for prototype tds
 @app.route('/<department>/generate_prototype_tds') ### this definition starts when clicking on 'generate_prototype_tds button' in TDS_PORTAL_FH.html    -> url above is used and html GENERATE_PROTOTYPE_TDS.html is shown
 def generate_prototype_tds(department): 
 	### CONFIG SHAREPOINT
 	sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,sheet_name_en_corp,sheet_name_headers = sharepoint_config(department)
-	path_sharepoint_file_MAIN = path_sharepoint_file_MAIN.format(department=department)
+	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
+	print(path_sharepoint_file_MAIN,'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!')
 	### GET SHAREPOINT EN-CORP from MAIN EXCEL
 	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
 	df_en_corp = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_en_corp).astype(str)
-
 	### GET SHAREPOINT EN-CORP_headers from MAIN EXCEL
 	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
 	df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
@@ -271,9 +292,89 @@ def generate_prototype_tds(department):
 	df_for_prototypes = df_en_corp[list(columns.keys())]
 	df_for_prototypes = df_for_prototypes.to_dict(orient='records')
 	
-	return render_template('GENERATE_PROTOTYPE.html', data=df_for_prototypes, columns=columns, department = department)
+	return render_template('GENERATE_PROTOTYPE.html', data=df_for_prototypes, columns=columns,  department = department)
+
+# 3. Generation Function	
+@app.route("/<department>/generation_prototypes", methods=["POST"])                                       	                           ### this url is consulted when clicking on a generate button in GENERATE_PROTOTYPE_TDS.html  -> def below starts and GENERATED.html is shown
+def generation_prototypes(department):
+	try:
+		### CONFIG SHAREPOINT
+		sharepoint_site_main,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,sheet_name_en_corp,sheet_name_headers = sharepoint_config(department)
+		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
+		### GET SHAREPOINT EN-CORP from MAIN EXCEL
+		file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
+		df_en_corp = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_en_corp).astype(str)
+		### GET SHAREPOINT EN-CORP_headers from MAIN EXCEL
+		file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
+		df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
+		
+		### GET SELECTED PRODUCTS
+		data = request.get_json()
+		selected_products = data.get('ids', [])
+		selected_products = [p for p in selected_products if p is not None]
+		print(f"\n=== GENERATE PROTOTYPES for {department.upper()} ===")
+		print(f"Number of TDS to be generated: {len(selected_products)}")
+		print(f"Selected products: {selected_products}\n")
+		
+		### GENERATE PDF AND WORD FILES
+		generated_files  = generate_prototype.generate_tds_prototype(department,df_en_corp,df_headers,selected_products, usharepoint, sharepoint_site_main, sharepoint_lib,path_sharepoint_folder_images)
+		df_generated_files = pd.DataFrame(generated_files) 
+		
+		columns = {col: col.title() for col in df_generated_files.columns}
+		df_generated_files = df_generated_files[list(columns.keys())]
+		df_generated_files = df_generated_files.to_dict(orient='records')
+		button_column = {'label': 'Actions','text': 'Download PDF','url': lambda row: url_for('download_file', department=department, filename=row['pdf'])}
+		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department)
 	
+	### ON A FAILURE
+	except generate_prototype.TDSGenerationError as e:
+		traceback.print_exc()
+		failed_product = e.failed_product
+		generated_files = e.generated_files
+		error_message = traceback.format_exc()
+
+	except Exception as e:
+		tb = traceback.format_exc()
+		failed_product = None
+		generated_files = []
+		error_message = tb
+
+    # Decide the user-friendly explanation
+	if "Word experienced an error" in error_message or "(-2147352567" in error_message:
+		explanation = "There was an error generating the TDS. \n Please check that all required fields in the Excel file are properly filled in. \n Incomplete or malformed data may prevent the document from being created."
+	elif "423 Client Error: Locked" in error_message:
+		explanation = "The file you're trying to overwrite is currently open or locked in SharePoint. \n Please ensure the file is closed in all browser tabs or applications, then try again."
+	else:
+		explanation = "An unexpected error occurred while generating the TDS."
 	
+	generated_list = "<ul>" + "".join(f"<li>{f['product']} (PDF: {f['pdf']}, Word: {f['word']})</li>" for f in generated_files) + "</ul>" if generated_files else "None"
+
+    # Generate HTML error response
+	if failed_product:
+		html = f"""
+			<strong>{explanation}</strong><br><br>
+			<b>Failed Product:</b> {failed_product or 'Unknown'}<br>
+			<b>Generated Products:</b><br>{generated_list}<br>
+			<b>Error Detail:</b><br><pre>{error_message}</pre>"""
+	else: 
+		html = f"""
+			<strong>{explanation}</strong><br><br>
+			<b>Error Detail:</b><br><pre>{error_message}</pre>"""
+	return render_template("GENERATE_PROTOTYPE_ERROR.html", message=html, department = department)   
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
 @app.route('/generate_final_tds')
 def generate_final_tds():

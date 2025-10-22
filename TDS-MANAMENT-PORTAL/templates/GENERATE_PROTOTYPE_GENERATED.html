@@ -1,0 +1,54 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Prototypes</title>
+    
+<body>
+	<!-- HEADER - Reuse the header -->
+	{% set block_header = "PROTOTYPE TDS GENERATION" %}
+	{% set url = url_for('landing', department=department) %}
+	{% include "base.html" %}
+	
+	
+	<!-- MAIN CONTENT - Reuse other components -->
+	<div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
+
+		<div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px;">
+			<div class="button-container">
+			  {% set button_id = "goToDocsButton" %}
+			  {% set button_label = "Word Files Folder" %}
+			  {% set color = "#2B579A" %}
+			  {% set hover_color = "#1E3E70" %}
+			  {% set endpoint_url = "https://christeyns.sharepoint.com/:f:/s/TDSCREATION/Erl8gHaF0OZHuibKcHkkZRYBZj21e0684SXRdDp1JnMs7Q?e=6tHSwd" %}
+			  {% include "standard_button.html" %}
+			  {% set button_id = "goToDocsButton" %}
+			  {% set button_label = "PDF Files Folder" %}
+			  {% set color = "#D32F2F" %}
+			  {% set hover_color = "#B71C1C" %}
+			  {% set endpoint_url = "https://christeyns.sharepoint.com/:f:/s/TDSCREATION/Erl8gHaF0OZHuibKcHkkZRYBZj21e0684SXRdDp1JnMs7Q?e=6tHSwd" %}
+			  {% include "standard_button.html" %}
+			</div>
+		</div>
+		<!-- Table -->
+		<div class="table">
+		  {% if data %}
+			{% set table_id = "generatedprototypes" %}
+			{% set selectable = False %}
+			{% set id_field = "product" %}
+			{% include "table.html" %}
+		  {% else %}
+			<p style="text-align: center; color: red;">No files were generated.</p>
+		  {% endif %}
+		</div>
+
+	  </div>
+
+  <script>
+    // change the URL after the page is rendered
+    window.history.replaceState({}, '', window.location.pathname + '?result=1');
+  </script>
+</body>
+</html>
