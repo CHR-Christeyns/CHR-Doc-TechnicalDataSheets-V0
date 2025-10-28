@@ -15,20 +15,25 @@
 	
 	<!-- MAIN CONTENT - Reuse other components -->
 	<div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
-
+		{% set internal_path = "/sites/TDSCREATION/Shared Documents/General/" + department + "/TDS " + department + "/STEP 3_en-corp-WM/word" %}
+		{% set endpoint_url_word = "https://christeyns.sharepoint.com/sites/TDSCREATION/Shared Documents/Forms/AllItems.aspx?id=" + internal_path|urlencode %}
+		
+		{% set internal_path_pdf = "/sites/TDSCREATION/Shared Documents/General/" + department + "/TDS " + department + "/STEP 3_en-corp-WM/pdf" %}
+		{% set endpoint_url_pdf = "https://christeyns.sharepoint.com/sites/TDSCREATION/Shared Documents/Forms/AllItems.aspx?id=" + internal_path_pdf|urlencode %}
 		<div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px;">
 			<div class="button-container">
 			  {% set button_id = "goToDocsButton" %}
 			  {% set button_label = "Word Files Folder" %}
 			  {% set color = "#2B579A" %}
 			  {% set hover_color = "#1E3E70" %}
-			  {% set endpoint_url = "https://christeyns.sharepoint.com/:f:/s/TDSCREATION/Erl8gHaF0OZHuibKcHkkZRYBZj21e0684SXRdDp1JnMs7Q?e=6tHSwd" %}
+			  {% set endpoint_url = endpoint_url_word %}			  
 			  {% include "standard_button.html" %}
-			  {% set button_id = "goToDocsButton" %}
+			  
+			  {% set button_id = "goToPdfsButton" %}
 			  {% set button_label = "PDF Files Folder" %}
 			  {% set color = "#D32F2F" %}
 			  {% set hover_color = "#B71C1C" %}
-			  {% set endpoint_url = "https://christeyns.sharepoint.com/:f:/s/TDSCREATION/Erl8gHaF0OZHuibKcHkkZRYBZj21e0684SXRdDp1JnMs7Q?e=6tHSwd" %}
+			  {% set endpoint_url = endpoint_url_pdf %}
 			  {% include "standard_button.html" %}
 			</div>
 		</div>
@@ -46,10 +51,6 @@
 
 	  </div>
 
-  <script>
-    // change the URL after the page is rendered
-    window.history.replaceState({}, '', window.location.pathname + '?result=1');
-  </script>
 </body>
 </html>
 

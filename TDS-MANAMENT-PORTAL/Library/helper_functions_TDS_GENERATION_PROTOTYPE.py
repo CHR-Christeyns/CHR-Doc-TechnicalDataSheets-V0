@@ -107,7 +107,7 @@ class TDSGenerationError(Exception):
 
 
 ### GENERATION SCRIPT
-def generate_tds_prototype(department,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images):
+def generate_tds_prototype(department,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images):
 	### CONFIGURE PATHS
 	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department	
 	
@@ -173,6 +173,9 @@ def generate_tds_prototype(department,database_values,database_headers,selected_
 							print(f"Error while quitting Word: {e}")
 				print('PDF file saved: ',os.path.basename(path_pdf_))
 
+				#Save word and pdf on sharepoint 
+				usharepoint.to_sharepoint(path_1 + '/TDS - WORD/',sharepoint_site,sharepoint_lib, path_sharepoint_folder_main + '/STEP 3_en-corp-WM/word',[file_name])
+				usharepoint.to_sharepoint(path_1 + '/TDS - PDF/',sharepoint_site,sharepoint_lib, path_sharepoint_folder_main + '/STEP 3_en-corp-WM/pdf',[file_name_pdf])
 			
 			generated_files.append({"product": product,"pdf": os.path.basename(path_pdf_),"word": os.path.basename(path_word_)})
 		

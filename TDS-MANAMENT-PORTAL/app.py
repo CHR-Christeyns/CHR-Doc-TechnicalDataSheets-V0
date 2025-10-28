@@ -317,14 +317,15 @@ def generation_prototypes(department):
 		print(f"Selected products: {selected_products}\n")
 		
 		### GENERATE PDF AND WORD FILES
-		generated_files  = generate_prototype.generate_tds_prototype(department,df_en_corp,df_headers,selected_products, usharepoint, sharepoint_site_main, sharepoint_lib,path_sharepoint_folder_images)
+		generated_files  = generate_prototype.generate_tds_prototype(department,df_en_corp,df_headers,selected_products, usharepoint, sharepoint_site_main, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images)
 		df_generated_files = pd.DataFrame(generated_files) 
 		
 		columns = {col: col.title() for col in df_generated_files.columns}
 		df_generated_files = df_generated_files[list(columns.keys())]
 		df_generated_files = df_generated_files.to_dict(orient='records')
 		button_column = {'label': 'Actions','text': 'Download PDF','url': lambda row: url_for('download_file', department=department, filename=row['pdf'])}
-		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department)
+		result = request.args.get("result", "1")  # default to 1
+		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, result = result)
 	
 	### ON A FAILURE
 	except generate_prototype.TDSGenerationError as e:
@@ -360,7 +361,9 @@ def generation_prototypes(department):
 		html = f"""
 			<strong>{explanation}</strong><br><br>
 			<b>Error Detail:</b><br><pre>{error_message}</pre>"""
-	return render_template("GENERATE_PROTOTYPE_ERROR.html", message=html, department = department)   
+			
+	result = request.args.get("error", "1")  # default to 1
+	return render_template("GENERATE_PROTOTYPE_ERROR.html", message=html, department = department, result = result)   
     
     
     
