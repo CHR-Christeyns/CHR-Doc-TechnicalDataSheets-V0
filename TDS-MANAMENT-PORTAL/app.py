@@ -295,7 +295,7 @@ def generate_prototype_tds(department):
 	return render_template('GENERATE_PROTOTYPE.html', data=df_for_prototypes, columns=columns,  department = department)
 
 # 3. Generation Function	
-@app.route("/<department>/generation_prototypes", methods=["POST"])                                       	                           ### this url is consulted when clicking on a generate button in GENERATE_PROTOTYPE_TDS.html  -> def below starts and GENERATED.html is shown
+@app.route("/<department>/generation_prototypes", methods=["POST"])                                      	                           ### this url is consulted when clicking on a generate button in GENERATE_PROTOTYPE_TDS.html  -> def below starts and GENERATED.html is shown
 def generation_prototypes(department):
 	try:
 		### CONFIG SHAREPOINT
@@ -324,8 +324,7 @@ def generation_prototypes(department):
 		df_generated_files = df_generated_files[list(columns.keys())]
 		df_generated_files = df_generated_files.to_dict(orient='records')
 		button_column = {'label': 'Actions','text': 'Download PDF','url': lambda row: url_for('download_file', department=department, filename=row['pdf'])}
-		result = request.args.get("result", "1")  # default to 1
-		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, result = result)
+		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department)
 	
 	### ON A FAILURE
 	except generate_prototype.TDSGenerationError as e:
@@ -362,8 +361,7 @@ def generation_prototypes(department):
 			<strong>{explanation}</strong><br><br>
 			<b>Error Detail:</b><br><pre>{error_message}</pre>"""
 			
-	result = request.args.get("error", "1")  # default to 1
-	return render_template("GENERATE_PROTOTYPE_ERROR.html", message=html, department = department, result = result)   
+	return render_template("GENERATE_PROTOTYPE_ERROR.html", message=html, department = department)   
     
     
     

@@ -108,6 +108,7 @@ class TDSGenerationError(Exception):
 
 ### GENERATION SCRIPT
 def generate_tds_prototype(department,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images):
+	print(department)
 	### CONFIGURE PATHS
 	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department	
 	
@@ -138,6 +139,7 @@ def generate_tds_prototype(department,database_values,database_headers,selected_
 		
 				# Render template with correct department helper function
 				func = render_template_map.get(department)
+				print(func)
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)
 				
 				#Save word file on server
