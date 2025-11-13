@@ -2,10 +2,15 @@
 import os
 import shutil
 import subprocess
+import docx
+import pandas as pd
+import re
+from docx import Document
+from docx.oxml.ns import qn
+from docx.oxml import OxmlElement
 
-#### DEFINITION TO GROUP CURRENT WORD TDS FILES
+#### DEFINITIONS
 def copy_word_files(source_path,target_path):
-	print(source_path)
     # CREATE DESTINATION FOLDER IF NOT EXISTS
 	os.makedirs(target_path, exist_ok=True)
 
@@ -29,13 +34,57 @@ def copy_word_files(source_path,target_path):
 	print("✅ All Word files copied successfully.")
 
 
+
+def get_all_text(doc):
+
+    # Collect normal paragraphs (excluding those inside text boxes)
+    paragraphs = []
+    for p in doc.paragraphs:
+        # Skip if this paragraph is inside a text box
+        if p._element.xpath("ancestor::w:txbxContent"):
+            continue
+        text = p.text.replace("\t", "").strip()
+        if text:
+            paragraphs.append(text)
+
+    # Collect text from text boxes / shapes
+    shape_texts = []
+    for textbox in doc.element.findall(".//w:txbxContent", namespaces=doc.element.nsmap):
+        texts_in_box = []
+        for p in textbox.findall(".//w:p", namespaces=doc.element.nsmap):
+            texts = [t.text for t in p.findall(".//w:t", namespaces=doc.element.nsmap) if t.text]
+            if texts:
+                texts_in_box.append("".join(texts))
+
+        if texts_in_box:
+            full_text = "\n".join(texts_in_box).strip()
+            # Skip unwanted text boxes (case-insensitive match)
+            if "application" in full_text.lower() and "french" in full_text.lower():
+                continue
+            # Or more generally, if you just want to exclude any textbox
+            # containing the word "application" (in any language):
+            # if "application" in full_text.lower():
+            #     continue
+            shape_texts.append(full_text)
+
+    # Combine and remove duplicates while preserving order
+    seen = set()
+    all_text = []
+    for t in shape_texts + paragraphs:
+        if t not in seen:
+            all_text.append(t)
+            seen.add(t)
+
+    return all_text
+    
 #### DEFINE DEPARTMENT
 department = "LIFE SIENCE"
 
 #### DEFINE FIXED PATHS
 data_dir = os.getenv("DATASETS")
-word_files_local_path = data_dir + f'\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}\GENERATE_EXCEL_DATABASE\WORD FILES - CURRENT TDS'
-raw_sharepoint_local_path = data_dir + f'\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}\GENERATE_EXCEL_DATABASE\RAW SHAREPOINT - CURRENT TDS'
+base_folder = data_dir + f'\MASTER DATA\MARKETING_PROJECTS\TDS-MANAGEMENT-PORTAL\{department}\GENERATE_EXCEL_DATABASE'
+word_files_local_path = base_folder + '\WORD FILES - CURRENT TDS'
+raw_sharepoint_local_path = base_folder + '\RAW SHAREPOINT - CURRENT TDS'
 
 #### DEFINE BRANCH
 subprocess.run(["git", "config", "--global", "--add", "safe.directory", "*"], check=True) #everyone can pull from every directory
@@ -44,7 +93,136 @@ print(branch)
 
 #### LOOP AND COPY CURRENT WORD FILES IN ONE FOLDER
 # --- RUN ONCE THEN COMMENT OUT ---
-copy_word_files(raw_sharepoint_local_path,word_files_local_path)
+#copy_word_files(raw_sharepoint_local_path,word_files_local_path)
+
+#### LOOP OVER ALL FILES IN THE WORD FILES FOLDER
+parts = ["FEATURES & BENEFITS", "PROPERTIES", "COMPOSITION", "APPLICATION","SAFETY AND PRECAUTIONS FOR USE ","REFERENCES","ALLEGATION"]  # <- define your parts here
+db_products_list = []  # collect rows here
+
+#### LOOP OVER ALL FILES IN THE WORD FILES FOLDER
+for root, dirs, files in os.walk(word_files_local_path):
+    for file in files:
+        if not file.lower().endswith(('.docx', '.doc')):
+            continue
+
+        file_path = os.path.join(root, file)
+        print(f"Processing file: {file_path}")
+
+        doc = Document(file_path)
+        result = get_all_text(doc)
+
+        # --- Normalize all lines (strip + upper + remove extra spaces) ---
+        normalized_result = [re.sub(r'\s+', ' ', line.strip()).upper() for line in result]
+
+        # --- Build section index (exact match only) ---
+        indexer = {}
+        counts = {}  # to track duplicates like APPLICATION_2
+        for i, line in enumerate(normalized_result):
+            for part in parts:
+                normalized_part = re.sub(r'\s+', ' ', part.strip()).upper()
+                if line == normalized_part:  # exact match only!
+                    if part in counts:
+                        counts[part] += 1
+                        indexer[f"{part}_{counts[part]}"] = i
+                    else:
+                        counts[part] = 1
+                        indexer[part] = i
+                    break  # stop checking other parts for this line
+
+        if not indexer:
+            print(f"⚠️ No recognized sections in {file}")
+            continue
+
+        # --- Sort by appearance ---
+        data = pd.DataFrame.from_dict(indexer, orient='index', columns=['index']).sort_values('index')
+
+        # --- Extract basic info ---
+        product_name = result[0] if len(result) > 0 else ""
+        product_desc = result[1] if len(result) > 1 else ""
+        product_appl = result[2] if len(result) > 2 else ""
+
+        row = {
+            'A_FILE_NAME': file,
+            'A_PRODUCT_NAME': product_name,
+            'A_PRODUCT_DESCRIPTION': product_desc,
+            'A_PRODUCT_APPLICATION': product_appl
+        }
+
+        # --- Extract section text ---
+        for i, part in enumerate(data.index):
+            start = data.loc[part, 'index'] + 1
+            end = data['index'].iloc[i + 1] if i + 1 < len(data) else len(result)
+            lines = [f"| {line}" for line in result[start:end] if line.strip()]
+            row[part] = "\n".join(lines)
+
+        db_products_list.append(row)
+
+# Combine into DataFrame
+db_products = pd.DataFrame(db_products_list)
+
+
+# Save Excel file
+
+excel_path = os.path.join(base_folder, "db_products.xlsx")
+db_products.to_excel(excel_path, index=False)
+
+print(f"✅ Excel file saved at: {excel_path}")
+
+x=y
+
+
+for root, dirs, files in os.walk(word_files_local_path):
+    for file in files:
+        if not file.lower().endswith(('.docx', '.doc')):
+            continue  # skip non-Word files
+
+        file_path = os.path.join(root, file)
+        print(f"Processing file: {file_path}")
+
+        # Open document
+        doc = docx.Document(file_path)
+        result = [p.text for p in doc.paragraphs]
+        print(result)
+        result = [p.text.replace("\t", "").strip() for p in doc.paragraphs]
+        result = list(filter(None, result))  # remove empties
+        print(result)
+
+        # Build section index
+        indexer = {part: result.index(part) for part in parts if part in result}
+        if not indexer:
+            print(f"⚠️ No recognized sections in {file}")
+            continue
+
+        data = pd.DataFrame.from_dict(indexer, orient='index', columns=['index']).sort_values('index')
+
+        # Extract basic info safely
+        product_name = result[0]
+        product_desc = result[1]
+        product_appl = result[2]
+
+        # Build row dict
+        row = {'A_FILE_NAME': file, 'A_PRODUCT_NAME': product_name, 'A_PRODUCT_DESCRIPTION': product_desc,'A_PRODUCT_APPLICATION': product_appl}
+
+        # Extract text between each section
+        for i, part in enumerate(data.index):
+            start = data.loc[part, 'index'] + 1
+            end = data['index'].iloc[i + 1] if i + 1 < len(data) else len(result)
+            lines = [f"- {line}" for line in result[start:end] if line]
+            row[part] = "\n".join(lines)
+
+        # Add to list
+        db_products_list.append(row)
+
+# Combine all rows into one DataFrame
+db_products = pd.DataFrame(db_products_list)
+
+# Save Excel file
+
+excel_path = os.path.join(base_folder, "db_products.xlsx")
+db_products.to_excel(excel_path, index=False)
+
+print(f"✅ Excel file saved at: {excel_path}")
+
 
 
 # ~ import docx
