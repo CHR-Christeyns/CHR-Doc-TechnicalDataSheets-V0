@@ -95,7 +95,7 @@ elif branch == "PROD":
 				"path_sharepoint_folder_images": "General/IMAGES_picto-graph-logo",
 				"sheet_name_en_corp" : 'EN-corp',
 				"sheet_name_headers" : 'IV reps-addresses-sections (B)',
-				"info_pages": ["I structure-process-templates", "II status overview","III picto-logo (B)", "IV reps-addresses-sections (B)","V feedback status STEP 1", "attention points","tabel templates","Blad2","memcare"],
+				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)","V feedback status STEP 1", "attention points","tabel templates","Blad2","memcare"],
 				"columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
 				"password":'130685'
             },
@@ -104,6 +104,9 @@ elif branch == "PROD":
                 "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporateFoodHygiene-countrychecks",
                 "path_sharepoint_folder_main": "General/{portal} AGRI",
                 "path_sharepoint_folder_images": "General/IMAGES_picto-graph-logo",
+                "sheet_name_en_corp" : 'EN-corp',
+				"sheet_name_headers" : 'IV reps-addresses-sections (B)',
+				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)"],
                 "columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
 				"password":'130685'
             },
