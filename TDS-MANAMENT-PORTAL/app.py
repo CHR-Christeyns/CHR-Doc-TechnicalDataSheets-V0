@@ -307,6 +307,8 @@ def sync_databases(department):
 				source_df = pd.read_excel(file_stream_source, sheet_name=sheet_name, header=1)
 		
 				# Find rows to sync
+				print(source_df)
+				print(source_df.columns)
 				syncable_products = source_df[source_df["A_Status"] == "6-ok"]
 				if syncable_products.empty:
 					print(f"No products to sync for sheet: {sheet_name}. Skipping.")
