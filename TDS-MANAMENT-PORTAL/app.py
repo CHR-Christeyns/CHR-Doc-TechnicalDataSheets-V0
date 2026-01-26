@@ -830,6 +830,8 @@ def generate_prototype_tds(department):
 	### CONFIG SHAREPOINT
 	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
+	print(portal_type)
+	print(path_sharepoint_folder_main)
 	### GET SHAREPOINT EN-CORP from MAIN EXCEL
 	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
 	df_en_corp = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_en_corp).astype(str)
