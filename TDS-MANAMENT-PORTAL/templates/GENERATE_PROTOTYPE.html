@@ -10,10 +10,11 @@
 <body>
     
     <!-- HEADER - Reuse the header -->
-    {% set block_header = "PROTOTYPE TDS GENERATION" %}
-    {% set url = url_for('landing', department=department) %}
+    {% set url = url_for('landing', department=department, portal=portal) %}
     {% include "base.html" %}
     
+    {% set spinner_id = "loadingSpinner" %}
+	{% set spinner_text = "Generating files... Please wait." %}
     {% include "spinner.html" %}	
     
     <!-- MAIN CONTENT - Reuse other components -->
@@ -37,14 +38,13 @@
 				{% set table_id = "generateprototypes" %}
 				{% include "tablefilter.html" %}	
 			</div>
-			<div class="button-container">
 				{% set button_id = "button_after_selection" %}  <!-- when using button_after_selection button_id need sto be "button_after_selection" -->
 				{% set button_label = "Generate Prototypes" %}
 				{% set endpoint_url = '/' ~ department ~ '/generation_prototypes' %}
-				{% include "button_after_selection.html" %}	
-            </div>
-						
+				{% set required_tables = 'generateprototypes' %}
+				{% include "DECORATOR_button_after_selection.html" %}	
 		</div>
+						
 		<div class="table">	
 			{% if data | length > 0 %}
 			{% set table_id = "generateprototypes" %}

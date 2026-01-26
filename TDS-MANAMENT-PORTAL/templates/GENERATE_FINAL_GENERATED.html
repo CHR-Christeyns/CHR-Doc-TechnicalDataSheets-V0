@@ -1,0 +1,55 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Prototypes</title>
+    
+<body>
+	<!-- HEADER - Reuse the header -->
+	{% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
+	
+	
+	<!-- MAIN CONTENT - Reuse other components -->
+	<div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
+		{% set internal_path = "/sites/"+sharepoint+"/Shared Documents/General/" + department + "/" + portal_type + " "+ department + "/STEP 3_en-corp-WM/word" %}
+		{% set endpoint_url_word = "https://christeyns.sharepoint.com/sites/"+sharepoint+"/Shared Documents/Forms/AllItems.aspx?id=" + internal_path|urlencode %}
+
+		{% set internal_path_pdf = "/sites/"+sharepoint+"/Shared Documents/General/" + department + "/" + portal_type + " " + department + "/STEP 3_en-corp-WM/pdf" %}
+		{% set endpoint_url_pdf = "https://christeyns.sharepoint.com/sites/"+sharepoint+"/Shared Documents/Forms/AllItems.aspx?id=" + internal_path_pdf|urlencode %}
+		<div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px;">
+			<div class="button-container">
+			  {% set button_id = "goToDocsButton" %}
+			  {% set button_label = "Word Files Folder" %}
+			  {% set button_color = "#2B579A" %}
+			  {% set button_hover_color = "#1E3E70" %}
+			  {% set button_endpoint_url = endpoint_url_word %}			  
+			  {% include "button_standard.html" %}
+			  
+			  {% set button_id = "goToPdfsButton" %}
+			  {% set button_label = "PDF Files Folder" %}
+			  {% set button_color = "#D32F2F" %}
+			  {% set button_hover_color = "#B71C1C" %}
+			  {% set button_endpoint_url = endpoint_url_pdf %}
+			  {% include "button_standard.html" %}
+			</div>
+		</div>
+		<!-- Table -->
+		<div class="table">
+		  {% if data %}
+			{% set table_id = "generatedtds" %}
+			{% set selectable = False %}
+			{% set id_field = "product" %}
+			{% include "table.html" %}
+		  {% else %}
+			<p style="text-align: center; color: red;">No files were generated.</p>
+		  {% endif %}
+		</div>
+
+	  </div>
+
+</body>
+</html>
+

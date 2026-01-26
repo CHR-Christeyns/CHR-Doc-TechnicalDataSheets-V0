@@ -1,0 +1,36 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Translation Finished</title>
+</head>
+<body>
+    <!-- HEADER -->
+    {% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
+
+    <!-- MAIN CONTENT -->
+    <div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
+
+        <!-- Set SharePoint paths and encode URLs -->
+		{% set internal_path_main = "/sites/" ~ sharepoint_main ~"/Shared Documents/General/" ~department ~ "/" ~portal_type ~ " " ~ department ~ "/" ~path_sharepoint_file_MAIN%}
+		{% set endpoint_url_main = "https://christeyns.sharepoint.com" ~ internal_path_main | urlencode%}
+
+        {% set internal_path_a =  "/sites/" ~ sharepoint_a ~"/Shared Documents/General/" ~department ~ "/" ~portal_type ~ " " ~ department ~ "/" ~path_sharepoint_file_TRANSLATION%}
+		{% set endpoint_url_a = "https://christeyns.sharepoint.com" ~ internal_path_a | urlencode%}
+
+        <!-- Success message -->
+        <div class="success-box" style="padding: 20px; border: 1px solid #4CAF50; background-color: #E8F5E9; border-radius: 8px; margin-bottom: 20px;">
+            <h2>✅ Translation is finished</h2>
+            <p>Two SharePoint files have been successfully updated:</p>
+            <ul>
+                <li><a href="{{ endpoint_url_main }}" target="_blank">View MAIN SharePoint File (product database)</a></li>
+                <li><a href="{{ endpoint_url_a }}" target="_blank">View A SharePoint File (database for translation check)</a></li>
+            </ul>
+        </div>
+
+    </div>
+</body>
+</html>

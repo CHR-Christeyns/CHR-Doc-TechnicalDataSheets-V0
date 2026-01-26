@@ -31,9 +31,8 @@
 <body>
     
     <!-- HEADER - Reuse the header -->
-    {% set block_header = "PROTOTYPE TDS GENERATION" %}
-    {% set url = url_for('landing', department=department) %}
-    {% include "base.html" %}	
+	{% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
     
     <!-- MAIN CONTENT - Reuse other components -->
 	  <div class="error-box">

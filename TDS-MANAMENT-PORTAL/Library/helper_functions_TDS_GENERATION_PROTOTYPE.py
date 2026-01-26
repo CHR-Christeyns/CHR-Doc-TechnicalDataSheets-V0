@@ -13,11 +13,30 @@ import helper_functions_RENDER_TEMPLATES as render_template
 data_dir = os.getenv("DATASETS")
 
 render_template_map = {
-    "FOOD HYGIENE": render_template.render_template_FOODHYGIENE,
-    "FOOD HYGIENE AGRI": render_template.render_template_FOODHYGIENEAGRI,
-    "PROF. HYGIENE": render_template.render_template_PROFHYGIENE,
-    "TEXTILE CARE": render_template.render_template_TEXTILECARE,
-    "LIFE SIENCE": render_template.render_template_LIFESIENCE,  
+    "FOOD HYGIENE": {
+        "TDS PORTAL": render_template.render_template_TDS_FOOD_HYGIENE,
+        "PIS PORTAL": render_template.render_template_PIS_FOOD_HYGIENE,
+    },
+
+    "FOOD HYGIENE AGRI": {
+        "TDS PORTAL": render_template.render_template_TDS_FOOD_HYGIENE_AGRI,
+        "PIS PORTAL": render_template.render_template_PIS_FOOD_HYGIENE_AGRI,
+    },
+
+    "PROF. HYGIENE": {
+        "TDS PORTAL": render_template.render_template_TDS_PROF_HYGIENE,
+        "PIS PORTAL": render_template.render_template_PIS_PROF_HYGIENE,
+    },
+
+    "TEXTILE CARE": {
+        "TDS PORTAL": render_template.render_template_TDS_TEXTILE_CARE,
+        "PIS PORTAL": render_template.render_template_PIS_TEXTILE_CARE,
+    },
+
+    "LIFE SIENCE": {
+        "TDS PORTAL": render_template.render_template_TDS_LIFE_SIENCE,
+        "PIS PORTAL": render_template.render_template_PIS_LIFE_SIENCE,
+    },
 }
 		
 ### USED DEFINITIONS
@@ -107,8 +126,7 @@ class TDSGenerationError(Exception):
 
 
 ### GENERATION SCRIPT
-def generate_tds_prototype(department,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images):
-	print(department)
+def generate_tds_prototype(department,portal,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images):
 	### CONFIGURE PATHS
 	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department	
 	
@@ -129,17 +147,21 @@ def generate_tds_prototype(department,database_values,database_headers,selected_
 
 			for index_1 in df_selected_products.index:		
 				# Get Filename
-				file_name = df_selected_products['A_filename'].loc[index_1]+".docx"
+				file_name = df_selected_products['A_filename'].loc[index_1]+"-WM.docx"
 				
 				# Get correct template
-				template_name = df_selected_products['A_Template'].loc[index_1]+".docx"
+				template_name = df_selected_products['A_Template'].loc[index_1]+"-WM.docx"
 				print('Template: ',template_name)
 				path_template = path_1 + '/word templates - JINJA/' + template_name
 				doc = DocxTemplate(path_template)	
 		
 				# Render template with correct department helper function
-				func = render_template_map.get(department)
+				print(department)
+				print(portal)
+				func = render_template_map.get(department, {}).get(portal)
 				print(func)
+				
+				
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)
 				
 				#Save word file on server
