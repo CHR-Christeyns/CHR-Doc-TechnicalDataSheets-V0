@@ -9,7 +9,7 @@ set MODE=DEV
 set PORT=3104
 
 REM Detect PROD path
-echo %BAT_DIR% | find /I "Python\Scripts\MASTER DATA" >nul
+echo %BAT_DIR% | find /I "Python Scripts\MASTER DATA" >nul
 if not errorlevel 1 (
     set MODE=PROD
     set PORT=3102
