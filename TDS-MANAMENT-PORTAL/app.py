@@ -231,6 +231,7 @@ def landing(department,portal):
 		
 	### GET ALL LANGUAGES
 	df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
+	print(df_headers["B_translation_status"])
 	languages = (df_headers[df_headers["B_translation_status"] == "OK"]["B_Language_country"].dropna().astype(str).unique().tolist())
 		
 	### CREATE STATUS DATAFRAME (if not yet exist)
