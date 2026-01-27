@@ -147,8 +147,6 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 
 			for index_1 in df_selected_products.index:		
 				# Get Filename
-				print(df_selected_products['A_filename'].loc[index_1])
-				print(df_selected_products['A_filename'])
 				file_name = df_selected_products['A_filename'].loc[index_1]+"-WM.docx"
 				
 				# Get correct template
@@ -158,10 +156,7 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 				doc = DocxTemplate(path_template)	
 		
 				# Render template with correct department helper function
-				print(department)
-				print(portal)
 				func = render_template_map.get(department, {}).get(portal)
-				print(func)
 				
 				
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)

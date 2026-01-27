@@ -106,9 +106,9 @@ elif branch == "PROD":
                 "path_sharepoint_folder_images": "General/IMAGES_picto-graph-logo",
                 "sheet_name_en_corp" : 'EN-corp',
 				"sheet_name_headers" : 'IV reps-addresses-sections (B)',
-				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)"],
+				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)","attention points","tabel templates"],
                 "columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
-				"password":'130685'
+				"password":'020887'
             },
             "TEXTILE CARE": {
                 "sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporateTextileCare-TDS",
@@ -231,7 +231,6 @@ def landing(department,portal):
 		
 	### GET ALL LANGUAGES
 	df_headers = u.from_bytes_to_dataframe_2(file_bytes, skiprows=1, header=0, dtype=None,sheet_name=sheet_name_headers).astype(str)
-	print(df_headers["B_translation_status"])
 	languages = (df_headers[df_headers["B_translation_status"] == "OK"]["B_Language_country"].dropna().astype(str).unique().tolist())
 		
 	### CREATE STATUS DATAFRAME (if not yet exist)
