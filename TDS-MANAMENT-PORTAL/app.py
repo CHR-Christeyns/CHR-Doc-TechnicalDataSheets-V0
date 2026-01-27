@@ -887,7 +887,7 @@ def generation_prototypes(department):
 		df_generated_files = df_generated_files.to_dict(orient='records')
 		button_column = {'label': 'Actions','text': 'Download PDF','url': lambda row: url_for('download_file', department=department, filename=row['pdf'])}
 		header_config = {"block_header": "PROTOTYPE TDS GENERATION","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}	
-		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, portal = portal,portal_type = portal_type,sharepoint =sharepoint,header_config =header_config)
+		return render_template('GENERATE_PROTOTYPE_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, portal = portal,portal_type = portal_type,sharepoint =sharepoint,header_config =header_config,path_sharepoint_folder_main=path_sharepoint_folder_main)
 	
 	### ON A FAILURE
 	except f_generate_prototype.TDSGenerationError as e:
