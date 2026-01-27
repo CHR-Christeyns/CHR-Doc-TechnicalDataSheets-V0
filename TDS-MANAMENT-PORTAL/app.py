@@ -319,7 +319,7 @@ def sync_databases(department):
 				print('Products to sync: ', list(sync_dict.keys()))
 				
 				# sync one language
-				updated_file_stream_source, updated_file_stream_target  = f_sync_database.sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict)
+				updated_file_stream_source, updated_file_stream_target  = f_sync_database.sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password)
 				usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_source)
 				usharepoint.file_to_sharepoint(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN, updated_file_stream_target)
 				print('language synced')	
