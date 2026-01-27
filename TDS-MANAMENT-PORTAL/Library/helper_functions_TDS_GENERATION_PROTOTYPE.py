@@ -147,6 +147,8 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 
 			for index_1 in df_selected_products.index:		
 				# Get Filename
+				print(df_selected_products['A_filename'].loc[index_1])
+				print(df_selected_products['A_filename'])
 				file_name = df_selected_products['A_filename'].loc[index_1]+"-WM.docx"
 				
 				# Get correct template
