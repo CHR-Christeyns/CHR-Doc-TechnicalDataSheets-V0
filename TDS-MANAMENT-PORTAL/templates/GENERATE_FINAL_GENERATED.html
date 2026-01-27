@@ -14,10 +14,10 @@
 	
 	<!-- MAIN CONTENT - Reuse other components -->
 	<div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
-		{% set internal_path = "/sites/"+sharepoint+"/Shared Documents/General/" + department + "/" + portal_type + " "+ department + "/STEP 3_en-corp-WM/word" %}
+		{% set internal_path = "/sites/"+sharepoint+"/Shared Documents/" + path_sharepoint_folder_main + "/STEP 3_en-corp-WM/word" %}
 		{% set endpoint_url_word = "https://christeyns.sharepoint.com/sites/"+sharepoint+"/Shared Documents/Forms/AllItems.aspx?id=" + internal_path|urlencode %}
 
-		{% set internal_path_pdf = "/sites/"+sharepoint+"/Shared Documents/General/" + department + "/" + portal_type + " " + department + "/STEP 3_en-corp-WM/pdf" %}
+		{% set internal_path_pdf = "/sites/"+sharepoint+"/Shared Documents/" + path_sharepoint_folder_main + "/STEP 3_en-corp-WM/pdf" %}
 		{% set endpoint_url_pdf = "https://christeyns.sharepoint.com/sites/"+sharepoint+"/Shared Documents/Forms/AllItems.aspx?id=" + internal_path_pdf|urlencode %}
 		<div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px;">
 			<div class="button-container">

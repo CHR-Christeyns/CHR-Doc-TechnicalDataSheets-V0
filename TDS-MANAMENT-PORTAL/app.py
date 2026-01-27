@@ -307,8 +307,6 @@ def sync_databases(department):
 				source_df = pd.read_excel(file_stream_source, sheet_name=sheet_name, header=1)
 		
 				# Find rows to sync
-				print(source_df)
-				print(source_df.columns)
 				syncable_products = source_df[source_df["A_Status"] == "6-ok"]
 				if syncable_products.empty:
 					print(f"No products to sync for sheet: {sheet_name}. Skipping.")
@@ -1012,7 +1010,7 @@ def generation_final_tds(department):
 		df_generated_files = df_generated_files.to_dict(orient='records')
 		button_column = {'label': 'Actions','text': 'Download PDF','url': lambda row: url_for('download_file', department=department, filename=row['pdf'])}
 		header_config = {"block_header": "FINAL TDS GENERATION","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}	
-		return render_template('GENERATE_FINAL_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, portal = portal,portal_type = portal_type,sharepoint =sharepoint,header_config =header_config)
+		return render_template('GENERATE_FINAL_GENERATED.html', data=df_generated_files, columns=columns, button_column = button_column, department = department, portal = portal,portal_type = portal_type,sharepoint =sharepoint,header_config =header_config,path_sharepoint_folder_main=path_sharepoint_folder_main)
 	
 	### ON A FAILURE
 	except f_generate_final.TDSGenerationError as e:
