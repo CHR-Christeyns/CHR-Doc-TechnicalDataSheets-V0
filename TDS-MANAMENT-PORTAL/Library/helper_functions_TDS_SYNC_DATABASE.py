@@ -64,7 +64,7 @@ class SyncError(Exception):
 TOP_WRAP = Alignment(vertical='top', wrap_text=True)
 CALIBRI_10 = Font(name='Calibri', size=10)
 
-def sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict):
+def sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password):
 	try:	
 		today_version_prefix = datetime.today().strftime('%Y%m') 
 		for product, (source_row, target_row) in sync_dict.items():
