@@ -1,0 +1,62 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Prototypes</title>
+    
+</head>
+<body>
+    
+    <!-- HEADER - Reuse the header -->
+    {% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
+    
+    {% set spinner_id = "loadingSpinner" %}
+	{% set spinner_text = "Generating files... Please wait." %}
+    {% include "spinner.html" %}	
+    
+    <!-- MAIN CONTENT - Reuse other components -->
+    <div class="content" style="max-width: 90%; margin: 0 auto; overflow-x: auto; padding: 10px;">
+
+		<div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px;">
+			<div class="filters-container" style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start;">
+				{% set status_options = data | map(attribute='A_Status') | unique | sort %}
+				{% set filter_id = "StatusFilter" %}
+				{% set filter_type = "dropdown" %}
+				{% set multi_select = false %}
+				{% set select_all = true %}
+				{% set table_id = "generateprototypes" %}
+				{% include "tablefilter.html" %}	
+				
+				{% set status_options = data | map(attribute='A_SEQUENCE') | unique | sort %}
+				{% set filter_id = "BatchFilter" %}
+				{% set filter_type = "dropdown" %}
+				{% set multi_select = false %}
+				{% set select_all = true %}
+				{% set table_id = "generateprototypes" %}
+				{% include "tablefilter.html" %}	
+			</div>
+				{% set button_id = "button_after_selection" %}  <!-- when using button_after_selection button_id need sto be "button_after_selection" -->
+				{% set button_label = "Generate Prototypes" %}
+				{% set endpoint_url = '/' ~ department ~ '/generation_prototypes' %}
+				{% set required_tables = 'generateprototypes' %}
+				{% include "DECORATOR_button_after_selection.html" %}	
+		</div>
+						
+		<div class="table">	
+			{% if data | length > 0 %}
+			{% set table_id = "generateprototypes" %}
+			{% set selectable = True %}
+			{% set id_field = "A_Product_Name" %}
+			{% include "table.html"%}
+			{% else %}
+			<p style="text-align: center; color: red;">No items for prototype generation available.</p>
+			{% endif %}
+		</div>
+    </div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</body>
+</html>

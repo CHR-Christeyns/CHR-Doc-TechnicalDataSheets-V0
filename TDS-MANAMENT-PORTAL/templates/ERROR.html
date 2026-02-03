@@ -1,0 +1,46 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Prototypes</title>
+    <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+    .error-box {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 1em;
+      border-radius: 5px;
+      border: 1px solid #f5c6cb;
+      margin: 2em;
+    }
+    pre {
+      background: #f1f1f1;
+      padding: 0.5em;
+      border-radius: 3px;
+      overflow-x: auto;
+    }
+	</style>
+    
+    
+    
+</head>
+<body>
+    
+    <!-- HEADER - Reuse the header -->
+	{% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
+    
+    <!-- MAIN CONTENT - Reuse other components -->
+	  <div class="error-box">
+		{{ message | safe }}
+	  </div>    
+	 
+
+
+    
+</body>
+</html>

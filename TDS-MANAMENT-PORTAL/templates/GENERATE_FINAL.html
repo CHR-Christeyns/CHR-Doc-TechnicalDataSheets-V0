@@ -1,0 +1,107 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Generate Prototypes</title>
+    
+</head>
+<body>
+    
+    <!-- HEADER - Reuse the header -->
+    {% set url = url_for('landing', department=department, portal=portal) %}
+    {% include "base.html" %}
+    
+    {% set spinner_id = "loadingSpinner" %}
+	{% set spinner_text = "Generating files... Please wait." %}
+    {% include "spinner.html" %}	
+    
+    <!-- MAIN CONTENT - Reuse other components -->
+    <div class="content"
+     style="max-width: 90%; margin: 0 auto; padding: 10px;display: flex; flex-direction: column; gap: 10px;">
+
+    <!-- HEADER ROW -->
+	<div style="
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 20px;
+	">
+
+		<!-- Left: Translator selector -->
+		<div></div>
+		<!-- Right: Translate button -->
+		<div>
+			{% set button_id = "button_after_selection" %}
+			{% set button_label = "Start TDS Generation" %}
+			{% set endpoint_url = '/' ~ department ~ '/generation_final_tds' %}
+			{% set required_tables = 'languages,products' %}
+			{% include "DECORATOR_button_after_selection.html" %}
+		</div>
+
+	</div>
+
+    <!-- TABLE ROW -->
+	<div style="
+		display: flex;
+		gap: 30px;
+		align-items: flex-start;
+	">
+
+		<!-- LANGUAGES TABLE -->
+		<div style="
+			flex: 0.3;
+			background: #ffffff;
+			border-radius: 6px;
+			padding: 15px;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+		">
+
+			<h3 style="margin: 0 0 8px 0;">Select languages</h3>
+			<div style="height: 1px; background: #ffffff; margin-bottom: 10px;"></div>
+
+			{% if languages | length > 0 %}
+				{% set table_id = "languages" %}
+				{% set selectable = True %}
+				{% set id_field = "Name" %}
+				{% set columns = columns_2 %}
+				{% set data = languages %}
+				{% include "table.html"%}
+			{% else %}
+				<p style="text-align: center; color: red;">No languages available.</p>
+			{% endif %}
+		</div>
+
+		<!-- PRODUCTS TABLE -->
+		<div style="
+			flex: 2.7;
+			background: #ffffff;
+			border-radius: 6px;
+			padding: 15px;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+		">
+
+			<h3 style="margin: 0 0 8px 0;">Select products</h3>
+			<div style="height: 1px; background: #ffffff; margin-bottom: 10px;"></div>
+
+			{% if products | length > 0 %}
+				{% set table_id = "products" %}
+				{% set selectable = True %}
+				{% set id_field = "A_Product_Name" %}
+				{% set columns = columns_1 %}
+				{% set data = products %}
+				{% set tooltips = {"language_count": "generate_languages"} %}
+				{% set hidden_columns = ["generate_languages"] %}
+				{% include "table.html"%}
+			{% else %}
+				<p style="text-align: center; color: red;">No items for translation available.</p>
+			{% endif %}
+		</div>
+
+	</div>
+
+</div>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</body>
+</html>
