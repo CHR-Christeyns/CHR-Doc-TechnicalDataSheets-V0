@@ -70,11 +70,12 @@ def render_template_TDS_FOOD_HYGIENE(index_1, language, selected_lang, df_select
 				path_sharepoint_folder_PICTOGRAMS = f"{path_sharepoint_folder_images}/2B_PICTOGRAM/{language}"
 				# Get all pictogram filenames in SharePoint folder
 				folder_items = usharepoint.connect_to_sharepoint_folder(sharepoint_site, sharepoint_lib, path_sharepoint_folder_PICTOGRAMS)
+				PICTO_FROM_EXCEL = [line.strip()for line in value.splitlines()if line.strip()]
 				PICTOLIST = [os.path.splitext(item["name"])[0] for item in folder_items["value"] if item["name"].lower().endswith(".png")]
 
 				#PICTOLIST2 = [x[:-4] for x in PICTOLIST1]
-				PICTOITEM = [PICTO for PICTO in PICTOLIST if(PICTO in value)]
-				PICTOEMPTY = [PICTO for PICTO in PICTOLIST if(PICTO not in value)]
+				PICTOITEM = [PICTO for PICTO in PICTO_FROM_EXCEL  if(PICTO in PICTOLIST)]
+				PICTOEMPTY = [PICTO for PICTO in PICTOLIST if(PICTO not in PICTO_FROM_EXCEL)]
 				for PICTO in PICTOEMPTY:
 					content_values[PICTO] = ""
 				PICTO_IMAGES = []
@@ -83,7 +84,6 @@ def render_template_TDS_FOOD_HYGIENE(index_1, language, selected_lang, df_select
 					image_stream = usharepoint.from_sharepoint_to_bytes(sharepoint_site, sharepoint_lib, path_sharepoint_folder_PICTOGRAMS, image_name)
 					PICTO_IMAGES.append(InlineImage(doc, image_stream, width=Mm(25)))
 				content_values['PICTO'] = PICTO_IMAGES
-						
 						
 			if 'A_CONDUCTIVITY_graph' in column:
 				path_sharepoint_folder_GRAPHS = f"{path_sharepoint_folder_images}/4C_GRAPH CONDUCTIVITY"
@@ -180,11 +180,12 @@ def render_template_TDS_FOOD_HYGIENE_AGRI(index_1,language,selected_lang,df_sele
 				path_sharepoint_folder_PICTOGRAMS = f"{path_sharepoint_folder_images}/2B_PICTOGRAM/{language}"
 				# Get all pictogram filenames in SharePoint folder
 				folder_items = usharepoint.connect_to_sharepoint_folder(sharepoint_site, sharepoint_lib, path_sharepoint_folder_PICTOGRAMS)
+				PICTO_FROM_EXCEL = [line.strip()for line in value.splitlines()if line.strip()]
 				PICTOLIST = [os.path.splitext(item["name"])[0] for item in folder_items["value"] if item["name"].lower().endswith(".png")]
 
 				#PICTOLIST2 = [x[:-4] for x in PICTOLIST1]
-				PICTOITEM = [PICTO for PICTO in PICTOLIST if(PICTO in value)]
-				PICTOEMPTY = [PICTO for PICTO in PICTOLIST if(PICTO not in value)]
+				PICTOITEM = [PICTO for PICTO in PICTO_FROM_EXCEL  if(PICTO in PICTOLIST)]
+				PICTOEMPTY = [PICTO for PICTO in PICTOLIST if(PICTO not in PICTO_FROM_EXCEL)]
 				for PICTO in PICTOEMPTY:
 					content_values[PICTO] = ""
 				PICTO_IMAGES = []
