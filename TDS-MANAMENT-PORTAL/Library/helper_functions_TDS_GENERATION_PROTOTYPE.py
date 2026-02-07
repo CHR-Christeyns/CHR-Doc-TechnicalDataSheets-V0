@@ -42,20 +42,27 @@ render_template_map = {
 ### USED DEFINITIONS
 def find(dfname, columname, value):
     found = dfname.loc[dfname[columname].str.lower() == value.lower()]
-    return found		
-		
-def apply_subscripts(doc):
-    """Finds and replaces specific text with subscript formatting while preserving the original style."""
-    replacements = {"CO2": "CO₂","O2": "O₂","H2O": "H₂O","m2": "m²"}
+    return found	
+
+
+def apply_subscripts_and_superscripts(doc):
+    """Finds and replaces specific text with subscript or superscript formatting while preserving the original style."""
+    replacements = {
+        "CO2": "CO₂",  # subscript
+        "O2": "O₂",
+        "H2O": "H₂O",
+        "m2": "m²"    # superscript
+    }
+
     def process_text(paragraph):
-        for search_text in replacements.keys():
+        for search_text, replacement in replacements.items():
             if search_text in paragraph.text:
                 new_runs = []
                 for run in paragraph.runs:
                     if search_text in run.text:
                         parts = run.text.split(search_text)
                         for i, part in enumerate(parts):
-                            # Keep normal text with original formatting
+                            # Keep normal text
                             if part:
                                 new_run = paragraph.add_run(part)
                                 new_run.bold = run.bold
@@ -64,33 +71,28 @@ def apply_subscripts(doc):
                                 new_run.font.name = run.font.name
                                 new_runs.append(new_run)
 
-                            # Insert formatted subscript text
+                            # Insert formatted replacement
                             if i < len(parts) - 1:
-                                base, sub = search_text[:-1], search_text[-1]  # Split "O2" into "O" and "2"
-                                
-                                # Keep base with original formatting
-                                base_run = paragraph.add_run(base)
-                                base_run.bold = run.bold
-                                base_run.italic = run.italic
-                                base_run.font.size = run.font.size
-                                base_run.font.name = run.font.name
-                                new_runs.append(base_run)
+                                for char in replacement:
+                                    new_run = paragraph.add_run(char)
+                                    new_run.bold = run.bold
+                                    new_run.italic = run.italic
+                                    new_run.font.size = run.font.size
+                                    new_run.font.name = run.font.name
+                                    # Apply subscript only if replacement char is subscript
+                                    if char in "₀₁₂₃₄₅₆₇₈₉":
+                                        new_run.font.subscript = True
+                                    # Apply superscript only if replacement char is superscript
+                                    elif char in "⁰¹²³⁴⁵⁶⁷⁸⁹":
+                                        new_run.font.superscript = True
+                                    new_runs.append(new_run)
 
-                                # Apply subscript to number
-                                sub_run = paragraph.add_run(sub)
-                                sub_run.bold = run.bold
-                                sub_run.italic = run.italic
-                                sub_run.font.size = run.font.size
-                                sub_run.font.name = run.font.name
-                                sub_run.font.subscript = True  # Apply subscript
-                                new_runs.append(sub_run)
-
-                # Clear existing runs and add the newly formatted ones
+                # Clear old runs and append new ones
                 paragraph.clear()
                 for new_run in new_runs:
                     paragraph._element.append(new_run._element)
 
-    # Process normal paragraphs
+    # Process paragraphs
     for para in doc.paragraphs:
         process_text(para)
 
@@ -101,9 +103,8 @@ def apply_subscripts(doc):
                 for para in cell.paragraphs:
                     process_text(para)
 
-    # Save the modified document
-    return(doc)
-    
+    return doc
+        
 def close_all_word_documents():
     pythoncom.CoInitialize()
     try:
@@ -162,7 +163,7 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)
 				
 				#Save word file on server
-				doc = apply_subscripts(doc)
+				doc = apply_subscripts_and_superscripts(doc)
 				path_word = path_1 + '/TDS - WORD/' + file_name
 				path_word_ = path_word
 				doc.save(path_word)
