@@ -291,10 +291,10 @@ def sync_databases(department):
 		#Get source and target worksheets
 		file_stream_source  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
 		source_wb = load_workbook(file_stream_source)
-		file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_main, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_MAIN)
-		target_wb = load_workbook(file_stream_target)	
-		
+
 		for sheet_name in source_wb.sheetnames:
+			file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_main, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_MAIN)
+			target_wb = load_workbook(file_stream_target)
 			if sheet_name in info_pages:
 				continue
 			if sheet_name == sheet_name_en_corp:
