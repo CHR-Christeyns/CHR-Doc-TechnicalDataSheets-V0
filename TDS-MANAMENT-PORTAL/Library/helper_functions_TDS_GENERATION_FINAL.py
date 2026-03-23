@@ -152,7 +152,7 @@ def generate_tds_final(department,portal,language,database_values,database_heade
 			for index_1 in df_selected_products.index:		
 				# Get Filename
 				print(df_selected_products['A_filename'])
-				file_name = df_selected_products['A_filename'].loc[index_1]+".docx"
+				file_name = df_selected_products['A_filename'].loc[index_1].strip()+".docx"
 				print('File: ',file_name)
 				
 				# Get correct template
