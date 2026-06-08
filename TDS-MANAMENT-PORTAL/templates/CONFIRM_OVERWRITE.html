@@ -122,8 +122,8 @@
 		{% endfor %}
 		{% if remaining_languages %}
 		  {% for lang in remaining_languages %}
-			<input type="hidden" name="remaining_languages[{{ loop.index0 }}][code]" value="{{ lang['code'] }}">
-			<input type="hidden" name="remaining_languages[{{ loop.index0 }}][name]" value="{{ lang['name'] }}">
+			<input type="hidden" name="remaining_languages[{{ loop.index0 }}][code]" value="{{ lang['PYTHON_iso'] }}">
+			<input type="hidden" name="remaining_languages[{{ loop.index0 }}][name]" value="{{ lang['B_Language_country'] }}">
 		  {% endfor %}
 		{% endif %}
 		<input type="hidden" name="sheet_name" value="{{ sheet_name }}">

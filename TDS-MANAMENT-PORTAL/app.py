@@ -12,6 +12,7 @@ import os.path
 import subprocess
 import traceback
 import warnings
+from waitress import serve
 from openpyxl import load_workbook, Workbook
 
 warnings.filterwarnings('ignore')
@@ -63,8 +64,8 @@ app.jinja_loader = ChoiceLoader([
 #### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #### DEFINE BRANCH
 branch = subprocess.check_output( ["git", "rev-parse", "--abbrev-ref", "HEAD"], universal_newlines=True).strip()
+branch = "PROD"
 print(branch)
-
 #### BRANCH SETUP + DEPARTMENT CONFIGS	
 if branch == "DEV":
     CHR_UTILS_PATH = os.path.abspath(r"..\..\..\CHR-UTILS")
@@ -543,7 +544,7 @@ def translate_products(department):
 				print(f" -> Conflicts found: {conflicts}")
 				remaining_languages = selected_languages.to_dict(orient='records')
 				header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages)
+				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages, department=department, translator=translator)
 			
 			print(" -> No conflicts   start translation")
 			selected_languages = selected_languages.drop(i)  # delete current language from selected_languages list -> why at this point? 
@@ -663,21 +664,7 @@ def resolve_conflict(department):
 		
 		### GET SELECTED PRODUCTS
 		print('start translation')
-		data = request.get_json()
-		selection = data.get('ids', [])
-		selectors = data.get('selectors', {})
-		translator = selectors.get('Translator')
-		
-		selected_languages = df_headers[df_headers["B_Language_country"].isin(selection)]
-		sheet_lst = selected_languages['B_Language_country'].tolist()
-		selected_products = df_en_corp.loc[df_en_corp["A_Product_Name"].isin(selection), "A_Product_Name"].tolist()
 
-		print("SHEETS: " ,sheet_lst)
-		print("PRODUCTS: " ,selected_products)
-		print("TRANSLATOR: " ,translator)
-		
-		
-	
 		selected_products = request.form.getlist('selected_products[]')		
 		conflicts = request.form.getlist("conflicts[]")		
 		conflict_resolution = request.form.get('action', 'overwrite')		
@@ -707,8 +694,8 @@ def resolve_conflict(department):
 		
 		# Continue with the remaining languages
 		for i, row in remaining_languages.iterrows():
-			targetlang = row['PYTHON_iso']
-			sheet_name = row['B_Language_country']
+			targetlang = row['code']
+			sheet_name = row['name']
 			print('\nSTART TRANSLATION: ' ,sheet_name)
 			
 			#Get source and target worksheets
@@ -732,14 +719,14 @@ def resolve_conflict(department):
 					existing_products.add(val)
 			conflicts = [p for p in selected_products if p in existing_products]   # existing_products is collection of all products that already exist in the target worksheet.
 			
-			if conflicts:
+			if current_lang != targetlang and conflicts:
 				print(f" -> Conflicts found: {conflicts}")
-				remaining_languages = selected_languages.to_dict(orient='records')
+				remaining_languages = row.to_dict(orient='records')
 				header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
 				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages)
 			
 			print(" -> No conflicts   start translation")
-			selected_languages = selected_languages.drop(i)  # delete current language from selected_languages list -> why at this point? 
+			selected_languages = row.drop(i)  # delete current language from selected_languages list -> why at this point?
 			is_last_language = selected_languages.empty
 
 			# Find rows to translate
@@ -1220,3 +1207,9 @@ def status_overview(department):
 			# ~ f"SharePoint folder: {path_sharepoint_folder_images} - Local folder: {images_path}"
 		# ~ )
 	# ~ )
+
+if __name__ == "__main__":  ## When you run python app.py, the value of __name__ will be "__main__", so the condition is True, and the code inside the block will be executed.
+    serve(app, host='0.0.0.0', port=3104)
+    #app.run(host="0.0.0.0", port=port, debug=True)
+    app.jinja_env.auto_reload = True
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
