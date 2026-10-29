@@ -64,7 +64,6 @@ app.jinja_loader = ChoiceLoader([
 #### -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #### DEFINE BRANCH
 branch = subprocess.check_output( ["git", "rev-parse", "--abbrev-ref", "HEAD"], universal_newlines=True).strip()
-branch = "PROD"
 print(branch)
 #### BRANCH SETUP + DEPARTMENT CONFIGS	
 if branch == "DEV":
