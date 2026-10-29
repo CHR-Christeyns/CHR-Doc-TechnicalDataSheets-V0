@@ -12,6 +12,7 @@ import os.path
 import subprocess
 import traceback
 import warnings
+from waitress import serve
 from openpyxl import load_workbook, Workbook
 
 warnings.filterwarnings('ignore')
@@ -64,7 +65,6 @@ app.jinja_loader = ChoiceLoader([
 #### DEFINE BRANCH
 branch = subprocess.check_output( ["git", "rev-parse", "--abbrev-ref", "HEAD"], universal_newlines=True).strip()
 print(branch)
-
 #### BRANCH SETUP + DEPARTMENT CONFIGS	
 if branch == "DEV":
     CHR_UTILS_PATH = os.path.abspath(r"..\..\..\CHR-UTILS")
@@ -541,9 +541,9 @@ def translate_products(department):
 			
 			if conflicts:
 				print(f" -> Conflicts found: {conflicts}")
-				remaining_languages = selected_languages.to_dict(orient='records')
+				remaining_languages = selected_languages.rename(columns={'PYTHON_iso': 'code', 'B_Language_country': 'name'}).to_dict(orient='records')
 				header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages)
+				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages,translator=translator,department=department,portal=portal)
 			
 			print(" -> No conflicts   start translation")
 			selected_languages = selected_languages.drop(i)  # delete current language from selected_languages list -> why at this point? 
@@ -566,7 +566,8 @@ def translate_products(department):
 			print('sheet created: ', sheet_name)
 			
 			# Find rows to translate
-			products_to_add, index_products_to_add = f_translate_database.rows_to_translate(target_ws,target_ws_A,selected_products,existing_products,"overwrite")
+			existing_products_A = {target_ws_A.cell(row=r, column=1).value for r in range(3, target_ws_A.max_row + 1) if target_ws_A.cell(row=r, column=1).value}
+			products_to_add, index_products_to_add = f_translate_database.rows_to_translate(target_ws,target_ws_A,selected_products,existing_products_A,"overwrite")
 			print('Products to add in A file: ', products_to_add)
 			
 			updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,target_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password,sheet_name)
@@ -662,22 +663,7 @@ def resolve_conflict(department):
 		df_headers = df_headers[df_headers['B_translation_status'] == 'OK']
 		
 		### GET SELECTED PRODUCTS
-		print('start translation')
-		data = request.get_json()
-		selection = data.get('ids', [])
-		selectors = data.get('selectors', {})
-		translator = selectors.get('Translator')
-		
-		selected_languages = df_headers[df_headers["B_Language_country"].isin(selection)]
-		sheet_lst = selected_languages['B_Language_country'].tolist()
-		selected_products = df_en_corp.loc[df_en_corp["A_Product_Name"].isin(selection), "A_Product_Name"].tolist()
-
-		print("SHEETS: " ,sheet_lst)
-		print("PRODUCTS: " ,selected_products)
-		print("TRANSLATOR: " ,translator)
-		
-		
-	
+		print('resolve conflict translation')
 		selected_products = request.form.getlist('selected_products[]')		
 		conflicts = request.form.getlist("conflicts[]")		
 		conflict_resolution = request.form.get('action', 'overwrite')		
@@ -689,7 +675,7 @@ def resolve_conflict(department):
 			name = request.form.get(f"remaining_languages[{i}][name]")
 			if code is None or name is None:
 				break
-			remaining_languages.append({"code": code, "name": name})
+			remaining_languages.append({"PYTHON_iso": code, "B_Language_country": name})
 			i += 1	
 		current_lang = request.form.get("current_lang")
 		print(current_lang)
@@ -698,15 +684,15 @@ def resolve_conflict(department):
 		sheet_lst = request.form.getlist("sheet_lst[]")	
 
 		# Step 2: Convert to DataFrame
-		remaining_languages = pd.DataFrame(remaining_languages)
-		print(remaining_languages)
+		selected_languages = pd.DataFrame(remaining_languages)
+		print(selected_languages)
 		
 		# First translate the current language
 		print(f" -> -> " + conflict_resolution + " conflicts")
 
 		
 		# Continue with the remaining languages
-		for i, row in remaining_languages.iterrows():
+		for step_idx, (i, row) in enumerate(selected_languages.copy().iterrows()):
 			targetlang = row['PYTHON_iso']
 			sheet_name = row['B_Language_country']
 			print('\nSTART TRANSLATION: ' ,sheet_name)
@@ -732,18 +718,13 @@ def resolve_conflict(department):
 					existing_products.add(val)
 			conflicts = [p for p in selected_products if p in existing_products]   # existing_products is collection of all products that already exist in the target worksheet.
 			
-			if conflicts:
-				print(f" -> Conflicts found: {conflicts}")
-				remaining_languages = selected_languages.to_dict(orient='records')
-				header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-				return render_template("CONFIRM_OVERWRITE.html",header_config = header_config,conflicts=conflicts,selected_products=selected_products, sheet_name = sheet_name,sheet_lst=sheet_lst,current_lang=targetlang,remaining_languages=remaining_languages)
-			
-			print(" -> No conflicts   start translation")
+			resolution_mode = conflict_resolution
+			print(f" -> Proceeding with translation ({resolution_mode})")
 			selected_languages = selected_languages.drop(i)  # delete current language from selected_languages list -> why at this point? 
 			is_last_language = selected_languages.empty
 
 			# Find rows to translate
-			products_to_translate, index_products_to_translate = f_translate_database.rows_to_translate(source_ws,target_ws,selected_products,existing_products,"overwrite")
+			products_to_translate, index_products_to_translate = f_translate_database.rows_to_translate(source_ws,target_ws,selected_products,existing_products,resolution_mode)
 			print('Products to translate: ', products_to_translate)
 			
 			# Translate one language
@@ -759,10 +740,11 @@ def resolve_conflict(department):
 			print('sheet created: ', sheet_name)
 			
 			# Find rows to translate
-			products_to_add, index_products_to_add = f_translate_database.rows_to_translate(target_ws,target_ws_A,selected_products,existing_products,"overwrite")
+			existing_products_A = {target_ws_A.cell(row=r, column=1).value for r in range(3, target_ws_A.max_row + 1) if target_ws_A.cell(row=r, column=1).value}
+			products_to_add, index_products_to_add = f_translate_database.rows_to_translate(target_ws,target_ws_A,selected_products,existing_products_A,resolution_mode)
 			print('Products to add in A file: ', products_to_add)
 			
-			updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,target_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password)
+			updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,target_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password,sheet_name)
 			usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
 			print('A file updated')
 			
@@ -1220,3 +1202,9 @@ def status_overview(department):
 			# ~ f"SharePoint folder: {path_sharepoint_folder_images} - Local folder: {images_path}"
 		# ~ )
 	# ~ )
+
+if __name__ == "__main__":  ## When you run python app.py, the value of __name__ will be "__main__", so the condition is True, and the code inside the block will be executed.
+    serve(app, host='0.0.0.0', port=3104)
+    #app.run(host="0.0.0.0", port=port, debug=True)
+    app.jinja_env.auto_reload = True
+    app.config['TEMPLATES_AUTO_RELOAD'] = True

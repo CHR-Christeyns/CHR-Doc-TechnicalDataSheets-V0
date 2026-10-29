@@ -162,7 +162,7 @@ def generate_tds_final(department,portal,language,database_values,database_heade
 				doc = DocxTemplate(path_template)	
 		
 				# Render template with correct department helper function
-				func = render_template_map.get(department, {}).get(portal)
+				func = render_template_map.get(department.upper(), {}).get(portal.upper())
 				
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)
 				
@@ -206,6 +206,10 @@ def generate_tds_final(department,portal,language,database_values,database_heade
 			generated_files.append({"product": product,"language": language,"pdf": os.path.basename(path_pdf_),"word": os.path.basename(path_word_)})
 		
 		except Exception as e:
+			print(e)
+			print(product)
+			print(language)
+			print(generated_files)
 			raise TDSGenerationError(str(e), failed_product=product, language = language,generated_files=generated_files)
 	print('-> That is all for the TDS generation')
 	return(generated_files)

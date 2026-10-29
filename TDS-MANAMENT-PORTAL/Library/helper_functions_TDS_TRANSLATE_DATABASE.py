@@ -135,14 +135,55 @@ def google_translate_table(cell_value, targetlang):
 
 
 def DEEPL_translate(text_to_translate, targetlang):
-    r = requests.post(url='https://api.deepl.com/v2/translate',
-                      data={'target_lang': targetlang, 'auth_key': '9c454642-2dd2-bc67-90c5-c33f1c7eddda',
-                            'text': text_to_translate})
+    force_sr_latin = False
+    targetlang_clean = str(targetlang).strip().lower()
+    if targetlang_clean == "pt":
+        targetlang = "PT-PT"
+    elif targetlang_clean == "en":
+        targetlang = "EN-GB"
+    elif targetlang_clean == "no":
+        targetlang = "NB"
+    elif targetlang_clean == "ba":
+        targetlang = "BS"
+    elif targetlang_clean == "sr":
+        targetlang = "SR"
+        force_sr_latin = True
+    else:
+        targetlang = str(targetlang).strip().upper()
+
+    r = requests.post(
+        url='https://api.deepl.com/v2/translate',
+        headers={'Authorization': 'DeepL-Auth-Key 9c454642-2dd2-bc67-90c5-c33f1c7eddda'},
+        data={'target_lang': targetlang, 'text': str(text_to_translate)}
+    )
+    if r.status_code != 200:
+        raise TranslationError(f"DeepL API error ({r.status_code}) for target_lang='{targetlang}': {r.text}")
+
     r_object_to_json = json.loads(r.text)
     translation = r_object_to_json["translations"][0]["text"]
     translated = re.sub(r'(?<!^)\|', '\n|', translation)
     translated = re.sub(r'\n{2,}', '\n', translated)
+
+    if force_sr_latin:
+        translated = cyrillic_to_latin(translated)
+
     return translated
+
+
+def DEEPL_translate_table(cell_value, targetlang):
+    lines = str(cell_value).splitlines()
+    translated_lines = []
+
+    for line in lines:
+        match = re.match(r"\|\s*\['(.*?)','(.*?)'\]", line)
+        if match:
+            key, value = match.groups()
+            translated_value = DEEPL_translate(value, targetlang)
+            translated_lines.append(f"| ['{key}','{translated_value}']")
+        else:
+            translated_lines.append(line)
+
+    return "\n".join(translated_lines)
 
 
 def find_first_empty_row(sheet, start=3):  # !
@@ -239,16 +280,22 @@ def translate_database_in_MAIN(source_wb, source_ws, target_ws, index_products_t
                     cell = target_ws[f"{col}{row}"]
                     if cell.value:  # Ensure the cell is not empty
                         try:
+                            text = str(cell.value)
                             if translator == "google":
-                                text = str(cell.value)
                                 if "['" in text and "']" in text:
                                     cell.value = google_translate_table(text, targetlang)
                                 else:
                                     cell.value = google_translate(cell.value, targetlang)
                             elif translator == "deepl":
-                                cell.value = DEEPL_translate(cell.value, targetlang)
+                                if "['" in text and "']" in text:
+                                    cell.value = DEEPL_translate_table(text, targetlang)
+                                else:
+                                    cell.value = DEEPL_translate(cell.value, targetlang)
+                            else:
+                                raise TranslationError(f"Unknown translator '{translator}'")
                         except Exception as e:
                             print(f"Translation failed for {cell.coordinate}: {e}")
+                            raise TranslationError(f"Translation failed for cell {cell.coordinate} (language: {sheet_name}, translator: {translator}): {e}")
 
         # Apply column formatting
         for col in range(1, target_ws.max_column + 1):
