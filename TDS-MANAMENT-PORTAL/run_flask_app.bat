@@ -16,7 +16,7 @@ if not errorlevel 1 (
 )
 
 REM App directory (adjust only if needed)
-cd /d C:\..\MASTER_DATA\CHR-MARKETING-PROJECTS\TDS-MANAMENT-PORTAL
+cd /d "%~dp0"
 
 echo =====================================
 echo Mode : %MODE%
