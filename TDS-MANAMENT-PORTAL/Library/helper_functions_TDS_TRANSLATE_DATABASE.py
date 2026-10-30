@@ -110,27 +110,31 @@ def google_translate(text_to_translate, targetlang):
     return translated
 
 
-def google_translate_table(cell_value, targetlang):
-    if targetlang == "pt":
-        targetlang = "pt-PT"
-    if targetlang == "sr":
-        targetlang = "sr-Latn"
-    if targetlang == "ba":
-        targetlang = "bs"
+def DEEPL_translate_table(cell_value, targetlang):
+    force_sr_latin = False
+    targetlang_clean = str(targetlang).strip().lower()
+    if targetlang_clean == "pt":
+        targetlang = "PT-PT"
+    elif targetlang_clean == "en":
+        targetlang = "EN-GB"
+    elif targetlang_clean == "no":
+        targetlang = "NB"
+    elif targetlang_clean == "ba":
+        targetlang = "BS"
+    elif targetlang_clean == "sr":
+        targetlang = "SR"
+        force_sr_latin = True
+    else:
+        targetlang = str(targetlang).strip().upper()
     lines = str(cell_value).splitlines()
     translated_lines = []
-
     for line in lines:
-        # Match format: | ['key','value']
-        match = re.match(r"\|\s*\['(.*?)','(.*?)'\]", line)
-        if match:
-            key, value = match.groups()
-            translated_value = google_translate(value, targetlang)
-            translated_lines.append(f"| ['{key}','{translated_value}']")
+        items = re.findall(r"'(.*?)'", line)
+        if items and line.strip().startswith("|"):
+            translated_items = [DEEPL_translate(item, targetlang) if item.strip() != "-" else "-" for item in items]
+            translated_lines.append("|[" + ", ".join(f"'{t}'" for t in translated_items) + "]")
         else:
-            # If no match, leave the line as is
             translated_lines.append(line)
-
     return "\n".join(translated_lines)
 
 
@@ -169,28 +173,29 @@ def DEEPL_translate(text_to_translate, targetlang):
 
     return translated
 
-
-def DEEPL_translate_table(cell_value, targetlang):
-    lines = str(cell_value).splitlines()
-    translated_lines = []
-
-    for line in lines:
-        match = re.match(r"\|\s*\['(.*?)','(.*?)'\]", line)
-        if match:
-            key, value = match.groups()
-            translated_value = DEEPL_translate(value, targetlang)
-            translated_lines.append(f"| ['{key}','{translated_value}']")
-        else:
-            translated_lines.append(line)
-
-    return "\n".join(translated_lines)
-
-
 def find_first_empty_row(sheet, start=3):  # !
     for row in range(start, sheet.max_row + 2):
         if all(cell.value is None for cell in sheet[row]):
             return row
     return sheet.max_row + 1
+
+def google_translate_table(cell_value, targetlang):
+    if targetlang == "pt":
+        targetlang = "pt-PT"
+    if targetlang == "sr":
+        targetlang = "sr-Latn"
+    if targetlang == "ba":
+        targetlang = "bs"
+    lines = str(cell_value).splitlines()
+    translated_lines = []
+    for line in lines:
+        items = re.findall(r"'(.*?)'", line)
+        if items and line.strip().startswith("|"):
+            translated_items = [google_translate(item, targetlang) if item.strip() != "-" else "-" for item in items]
+            translated_lines.append("|[" + ", ".join(f"'{t}'" for t in translated_items) + "]")
+        else:
+            translated_lines.append(line)
+    return "\n".join(translated_lines)
 
 
 def rows_to_translate(source_ws, target_ws, selected_products, existing_products, conflict_resolution):  # !
