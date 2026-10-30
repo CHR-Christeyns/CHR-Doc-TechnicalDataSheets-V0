@@ -102,7 +102,7 @@
 
 	<div class="container">
 	  <h2>Translation Conflict Detected</h2>
-	  <p>The following products already exist in <strong>{{ sheet_name }}</strong> for <strong>{{ targetlang }}</strong>:</p>
+	  <p>The following selected product(s) already exist in <strong>{{ sheet_name }}</strong> ({{ current_lang }}):</p>
 
 	  <div class="conflict-list mb-4">
 		<ul class="mb-0">
@@ -112,7 +112,15 @@
 		</ul>
 	  </div>
 
-	  <p>What would you like to do?</p>
+	  <p>
+		<strong>What would you like to do?</strong><br>
+		<span style="color: #555; font-size: 14px; line-height: 1.6;">
+		  Note: Your choice will automatically apply to <strong>all remaining selected languages</strong>
+		  (<strong>{{ remaining_languages | map(attribute='name') | join(', ') }}</strong>):
+		  <br>• <strong>Overwrite Existing:</strong> Replaces existing translations for these product(s) across all selected languages.
+		  <br>• <strong>Skip Conflicts:</strong> Keeps existing translations untouched and only translates missing ones.
+		</span>
+	  </p>
 
 	  <form action="/{{ department }}/resolve_conflict" method="POST" onsubmit="showSpinner()">
 		<input type="hidden" name="current_lang" value="{{ current_lang }}">
@@ -135,8 +143,8 @@
 		{% endfor %}
 
 		<div class="d-flex mt-4">
-		  <button type="submit" name="action" value="overwrite" class="btn btn-primary">Overwrite Existing</button>
-		  <button type="submit" name="action" value="skip" class="btn btn-secondary">Skip Conflicts</button>
+		  <button type="submit" name="action" value="overwrite" class="btn btn-primary">Overwrite Existing (All Selected Languages)</button>
+		  <button type="submit" name="action" value="skip" class="btn btn-secondary">Skip Conflicts (All Selected Languages)</button>
 		</div>
 	  </form>
 	</div>
