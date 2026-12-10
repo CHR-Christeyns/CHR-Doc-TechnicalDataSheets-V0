@@ -137,7 +137,7 @@ elif branch == "PROD":
             },
             "TEXTILE CARE": {
                 "sharepoint_site_main": "christeyns.sharepoint.com:/sites/RD-FabricCare",
-                "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporatetextile-countrychecks",
+                "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporateTextileCare-countrychecks2",
                 "path_sharepoint_folder_main": "General/TDS Generation/{portal} TEXTILE CARE",
                 "path_sharepoint_folder_translation": "General/{portal} TEXTILE CARE",
                 "path_sharepoint_folder_images": "General/TDS Generation/IMAGES_picto-graph-logo",
