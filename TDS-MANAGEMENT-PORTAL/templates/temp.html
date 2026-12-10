@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Power BI Wedding Dashboard</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; }
+  body { background-color: #f3f2f1; color: #252423; padding: 15px; }
+
+  /* Power BI Header */
+  .pbi-header {
+    background: #118dff;
+    background: linear-gradient(90deg, #118dff 0%, #12239e 100%);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 12px;
+  }
+  .pbi-title { font-size: 20px; font-weight: bold; }
+  .pbi-subtitle { font-size: 12px; opacity: 0.9; }
+  .pbi-badge { background: #f2c811; color: #000; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 11px; }
+
+  /* Grid Layout */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+  .kpi-card { background: white; border-radius: 6px; padding: 12px; border: 1px solid #e1dfdd; border-top: 4px solid #118dff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .kpi-label { font-size: 11px; color: #605e5c; text-transform: uppercase; font-weight: 600; }
+  .kpi-value { font-size: 26px; font-weight: 700; color: #118dff; margin: 4px 0; }
+  .kpi-sub { font-size: 11px; color: #107c41; font-weight: 600; }
+
+  .main-row { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; margin-bottom: 12px; }
+  .visual-card { background: white; border-radius: 6px; padding: 14px; border: 1px solid #e1dfdd; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .visual-title { font-size: 13px; font-weight: bold; color: #323130; margin-bottom: 10px; border-bottom: 1px solid #edebe9; padding-bottom: 4px; }
+
+  /* Barchart placeholder for cash */
+  .cash-chart { display: flex; justify-content: space-around; align-items: flex-end; height: 160px; padding: 10px 0; border-bottom: 2px solid #323130; margin-bottom: 6px; }
+  .cash-slot { width: 70px; border: 2px dashed #0078d4; border-radius: 4px; background: #f0f6ff; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #0078d4; font-size: 10px; font-weight: 600; }
+  .slot-1 { height: 60px; }
+  .slot-2 { height: 95px; }
+  .slot-3 { height: 130px; }
+  .slot-4 { height: 155px; }
+  .axis-labels { display: flex; justify-content: space-around; font-size: 11px; font-weight: 600; color: #605e5c; }
+
+  /* Donut Breakdown */
+  .donut-legend { list-style: none; margin-top: 10px; font-size: 12px; }
+  .donut-legend li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #f3f2f1; }
+  .legend-color { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+  /* Footer / Slicers */
+  .slicer-row { display: flex; justify-content: space-between; align-items: center; background: white; border-radius: 6px; padding: 10px 15px; border: 1px solid #e1dfdd; font-size: 11px; }
+  .slicer-tag { background: #edebe9; padding: 4px 8px; border-radius: 3px; font-weight: 600; margin-left: 4px; }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="pbi-header">
+    <div>
+      <div class="pbi-title">💍 Wedding Intelligence & Marital Performance</div>
+      <div class="pbi-subtitle">Dataset: [Bruid] & [Bruidegom] | Refresh Status: 100% Up-to-date</div>
+    </div>
+    <div class="pbi-badge">POWER BI PRO • PRODUCTION READY</div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-row">
+    <div class="kpi-card" style="border-top-color: #107c41;">
+      <div class="kpi-label">Match Confidence Score</div>
+      <div class="kpi-value">100.0%</div>
+      <div class="kpi-sub">Target: &gt; 99.9% (Perfect Fit)</div>
+    </div>
+    <div class="kpi-card" style="border-top-color: #e3008c;">
+      <div class="kpi-label">Love & Happiness Index</div>
+      <div class="kpi-value">∞</div>
+      <div class="kpi-sub">▲ +100% YoY Growth</div>
+    </div>
+    <div class="kpi-card" style="border-top-color: #ffaa00;">
+      <div class="kpi-label">Dispute & Error Rate</div>
+      <div class="kpi-value">0.00%</div>
+      <div class="kpi-sub">0 anomalies detected</div>
+    </div>
+    <div class="kpi-card" style="border-top-color: #0078d4;">
+      <div class="kpi-label">Funding Deployed</div>
+      <div class="kpi-value">€ [Bedrag]</div>
+      <div class="kpi-sub">Source: Data & Lab Team</div>
+    </div>
+  </div>
+
+  <!-- Main Visuals -->
+  <div class="main-row">
+    <!-- Bar Chart for Physical Cash -->
+    <div class="visual-card">
+      <div class="visual-title">📊 Projected Happiness & Cashflow Over Time (Attach Cash Below)</div>
+      <div class="cash-chart">
+        <div class="cash-slot slot-1">Plak hier<br>biljet 1</div>
+        <div class="cash-slot slot-2">Plak hier<br>biljet 2</div>
+        <div class="cash-slot slot-3">Plak hier<br>biljet 3</div>
+        <div class="cash-slot slot-4">Plak hier<br>biljet 4</div>
+      </div>
+      <div class="axis-labels">
+        <span>Huwelijksreis</span>
+        <span>Jaar 1 (Dates)</span>
+        <span>Jaar 5 (Huis/Tuin)</span>
+        <span>Pensioen</span>
+      </div>
+    </div>
+
+    <!-- Allocation / Lab Details -->
+    <div class="visual-card">
+      <div class="visual-title">🧪 Recommended Resource Allocation</div>
+      <ul class="donut-legend">
+        <li><span><span class="legend-color" style="background:#118dff;"></span>✈️ Reizen & Avontuur</span> <strong>40%</strong></li>
+        <li><span><span class="legend-color" style="background:#107c41;"></span>🍽️ Romantische Diners</span> <strong>30%</strong></li>
+        <li><span><span class="legend-color" style="background:#f2c811;"></span>🍷 Lab-Grade Wijn & Koffie</span> <strong>20%</strong></li>
+        <li><span><span class="legend-color" style="background:#e3008c;"></span>🤝 Compromissen Sluiten</span> <strong>10%</strong></li>
+      </ul>
+      <div style="margin-top: 15px; font-size: 11px; color: #605e5c; font-style: italic; text-align: center;">
+        "Validated by Data Analytics & Chemical Lab Standards"
+      </div>
+    </div>
+  </div>
+
+  <!-- Slicers / Footer -->
+  <div class="slicer-row">
+    <div>
+      <strong>Active Slicers:</strong>
+      <span class="slicer-tag">Schoonfamilie: Altijd Gezellig</span>
+      <span class="slicer-tag">Weekend Modus: 100% Ontspannen</span>
+    </div>
+    <div>
+      <strong>Validated by:</strong> Het Data & Labo Team ❤️
+    </div>
+  </div>
+
+</body>
+</html>

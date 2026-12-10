@@ -64,29 +64,30 @@ class SyncError(Exception):
 TOP_WRAP = Alignment(vertical='top', wrap_text=True)
 CALIBRI_10 = Font(name='Calibri', size=10)
 
-def sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password):
+def sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password,increment_version=True):
 	try:	
 		today_version_prefix = datetime.today().strftime('%Y%m') 
 		for product, (source_row, target_row) in sync_dict.items():
             # --- Copy row values from source to target (VALUES ONLY)
 			copy_row_values(source_ws, target_ws, source_row, target_row)
 
-			# --- Handle versioning 
-			current_version = source_ws.cell(row=source_row, column=6).value
-			current_version = str(current_version).strip() if current_version else ""
+			# --- Handle versioning (only for departments with increment_version=True)
+			if increment_version:
+				current_version = source_ws.cell(row=source_row, column=6).value
+				current_version = str(current_version).strip() if current_version else ""
 
-			if current_version.startswith(today_version_prefix + "v"):
-				try:
-					current_v = int(current_version.split("v")[-1])
-				except ValueError:
-					current_v = 0
-				new_version = f"{today_version_prefix}v{current_v + 1}"
-			else:
-				new_version = f"{today_version_prefix}v1"
+				if current_version.startswith(today_version_prefix + "v"):
+					try:
+						current_v = int(current_version.split("v")[-1])
+					except ValueError:
+						current_v = 0
+					new_version = f"{today_version_prefix}v{current_v + 1}"
+				else:
+					new_version = f"{today_version_prefix}v1"
 
-			# Update version in both source and target
-			source_ws.cell(row=source_row, column=6).value = new_version
-			target_ws.cell(row=target_row, column=6).value = new_version
+				# Update version in both source and target
+				source_ws.cell(row=source_row, column=6).value = new_version
+				target_ws.cell(row=target_row, column=6).value = new_version
 			
 			# Protect columns
 			for col in range(1, source_ws.max_column + 1):

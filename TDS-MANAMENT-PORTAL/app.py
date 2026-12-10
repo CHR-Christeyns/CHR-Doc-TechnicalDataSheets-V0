@@ -4,7 +4,7 @@
 # - Christeyns-Base
 
 ### IMPORT PACKAGES
-from flask import Flask, render_template, request, send_from_directory,url_for,Response,session
+from flask import Flask, render_template, request, send_from_directory, url_for, Response, session, abort
 from jinja2 import ChoiceLoader, FileSystemLoader
 import pandas as pd
 import sys
@@ -18,7 +18,15 @@ from openpyxl import load_workbook, Workbook
 warnings.filterwarnings('ignore')
 warnings.simplefilter(action="ignore")
 
-sys.path.insert(0, 'Library')   
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Library'))
+for _mod in [
+    "helper_functions_RENDER_TEMPLATES",
+    "helper_functions_TDS_GENERATION_PROTOTYPE",
+    "helper_functions_TDS_TRANSLATE_DATABASE",
+    "helper_functions_TDS_SYNC_DATABASE",
+    "helper_functions_TDS_GENERATION_FINAL",
+]:
+    sys.modules.pop(_mod, None)
 import helper_functions_TDS_GENERATION_PROTOTYPE as f_generate_prototype
 import helper_functions_TDS_TRANSLATE_DATABASE as f_translate_database
 import helper_functions_TDS_SYNC_DATABASE as f_sync_database
@@ -79,7 +87,22 @@ if branch == "DEV":
 			"sheet_name_headers" :'IV reps-addresses-sections (B)',
 			"info_pages": ["I structure-process-templates", "II status overview","III picto-logo (B)", "IV reps-addresses-sections (B)","V feedback status STEP 1", "attention points","tabel templates","Blad2","memcare"],
 			"columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
-			"password":'130685'
+			"password":'130685',
+			"increment_version": True
+		},
+		"departments": {
+			"TEXTILE CARE": {
+				"sharepoint_site_main": "christeyns.sharepoint.com:/sites/TDSCREATION",
+				"sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCREATION",
+				"path_sharepoint_folder_main": r"General/{department}/{portal} {department}",
+				"path_sharepoint_folder_images": r"General/{department}/{portal} {department}/IMAGES_picto-graph-logo",
+				"sheet_name_en_corp": 'EN-corp',
+				"sheet_name_headers": 'section_titles',
+				"info_pages": ["section_titles", "Products", "I structure-process-templates", "III picto-logo (B)", "attention points", "tabel templates"],
+				"columns_to_translate": ["E", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "AB", "AC"],
+				"password": '14031997',
+				"increment_version": False
+			}
 		}
 	}
 
@@ -97,7 +120,8 @@ elif branch == "PROD":
 				"sheet_name_headers" : 'IV reps-addresses-sections (B)',
 				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)","V feedback status STEP 1", "attention points","tabel templates","Blad2","memcare"],
 				"columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
-				"password":'130685'
+				"password":'130685',
+				"increment_version": True
             },
             "FOOD HYGIENE AGRI": {
                 "sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporateFoodHygiene-TDS",
@@ -108,12 +132,21 @@ elif branch == "PROD":
 				"sheet_name_headers" : 'IV reps-addresses-sections (B)',
 				"info_pages": ["I structure-process-templates", "III picto-logo (B)", "IV reps-addresses-sections (B)","attention points","tabel templates"],
                 "columns_to_translate":["I", "J","K", "M","P","R", "T","V", "X","Y", "Z","AB", "AC","AD"],
-				"password":'020887'
+				"password":'020887',
+				"increment_version": True
             },
             "TEXTILE CARE": {
-                "sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporateTextileCare-TDS",
+                "sharepoint_site_main": "christeyns.sharepoint.com:/sites/RD-FabricCare",
                 "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporatetextile-countrychecks",
-                "path_sharepoint_folder_images": "TDS_TEXTILE/General/IMAGES_picto-graph-logo",
+                "path_sharepoint_folder_main": "General/TDS Generation/{portal} TEXTILE CARE",
+                "path_sharepoint_folder_translation": "General/{portal} TEXTILE CARE",
+                "path_sharepoint_folder_images": "General/TDS Generation/IMAGES_picto-graph-logo",
+                "sheet_name_en_corp": 'EN-corp',
+                "sheet_name_headers": 'section_titles',
+                "info_pages": ["section_titles", "Products", "I structure-process-templates", "III picto-logo (B)", "attention points", "tabel templates"],
+                "columns_to_translate": ["E", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "AB", "AC"],
+                "password": '14031997',
+                "increment_version": False
             },
         }
     }
@@ -125,25 +158,30 @@ import utils as u
 import utils_sharepoint as usharepoint
 from data_types import DataType, HtmlInput, Operator
 
-def sharepoint_config(department,portal):
+def get_dep_config(department):
 	dep_config = None
 	if branch == "DEV":
-		dep_config = CONFIG["default"]
+		dep_config = CONFIG.get("departments", {}).get(department.upper(), CONFIG["default"])
 	elif branch == "PROD":
 		dep_config = CONFIG["departments"].get(department.upper())
 	if not dep_config:
 		abort(404, f"No config found for department: {department}")
+	return dep_config
+
+def sharepoint_config(department,portal):
+	dep_config = get_dep_config(department)
 
 	sharepoint_site_main = dep_config["sharepoint_site_main"]
 	sharepoint_site_translation = dep_config["sharepoint_site_translation"]
 	path_sharepoint_folder_main = dep_config["path_sharepoint_folder_main"].format(department=department,portal = portal)
-	path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department)
+	path_sharepoint_folder_translation = dep_config.get("path_sharepoint_folder_translation", dep_config["path_sharepoint_folder_main"]).format(department=department,portal = portal)
+	path_sharepoint_folder_images = dep_config["path_sharepoint_folder_images"].format(department=department,portal = portal)
 	sheet_name_en_corp = dep_config["sheet_name_en_corp"]
 	sheet_name_headers = dep_config["sheet_name_headers"]
 	info_pages = dep_config["info_pages"]
 	columns_to_translate = dep_config["columns_to_translate"]
 	password = dep_config["password"]
-	return(sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate,password)
+	return(sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate,password)
 	
 def server_config(department):
 	return(base_local_path)	
@@ -216,7 +254,7 @@ def landing(department,portal):
 	csv_path = base_local_path + "/" + csv_file
 	
 	### CONFIG SHAREPOINT
-	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 	path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION.format(department=department)
 	### GET SHAREPOINT MAIN EXCEL
@@ -225,7 +263,7 @@ def landing(department,portal):
 	sheet_names = xls.sheet_names
 	sheet_names = [s for s in sheet_names if s not in info_pages]
 	### GET SHAREPOINT A EXCEL
-	file_bytes_a = usharepoint.from_sharepoint_to_bytes(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
+	file_bytes_a = usharepoint.from_sharepoint_to_bytes(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION)
 	xls_a = pd.ExcelFile(file_bytes_a)
 
 		
@@ -283,13 +321,15 @@ def sync_databases(department):
 	error_message = ""
 	try:
 		### CONFIG SHAREPOINT
-		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+		dep_cfg = get_dep_config(department)
+		increment_version = dep_cfg.get("increment_version", department.upper() != "TEXTILE CARE")
 		sharepoint_main = sharepoint_site_main.rsplit("/", 1)[-1]
 		sharepoint_a = sharepoint_site_translation.rsplit("/", 1)[-1]
 		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 		path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION.format(department=department)
 		#Get source and target worksheets
-		file_stream_source  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
+		file_stream_source  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION)
 		source_wb = load_workbook(file_stream_source)
 
 		for sheet_name in source_wb.sheetnames:
@@ -317,8 +357,8 @@ def sync_databases(department):
 				print('Products to sync: ', list(sync_dict.keys()))
 				
 				# sync one language
-				updated_file_stream_source, updated_file_stream_target  = f_sync_database.sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password)
-				usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_source)
+				updated_file_stream_source, updated_file_stream_target  = f_sync_database.sync_database(source_wb,source_ws,target_wb,target_ws,sync_dict,password,increment_version=increment_version)
+				usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION, updated_file_stream_source)
 				usharepoint.file_to_sharepoint(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN, updated_file_stream_target)
 				print('language synced')	
 				
@@ -326,7 +366,7 @@ def sync_databases(department):
 				print("✓ Finished:", sheet_name)
 		
 		header_config = {"block_header": "SYNCHRONIZE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-		return render_template("SYNC_DATABASE_SYNCED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
+		return render_template("SYNC_DATABASE_SYNCED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_folder_main=path_sharepoint_folder_main,path_sharepoint_folder_translation=path_sharepoint_folder_translation,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
 		
 	### ON A FAILURE
 	except f_sync_database.SyncError as e:
@@ -437,7 +477,7 @@ def translate_database(department):
 	portal_type = session.get("portal", "")[:3]
 	portal = session.get("portal")
 	### CONFIG SHAREPOINT
-	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 	### GET SHAREPOINT EN-CORP from MAIN EXCEL
 	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
@@ -483,7 +523,7 @@ def translate_products(department):
 	error_message = ""
 	try:
 		### CONFIG SHAREPOINT
-		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 		sharepoint_main = sharepoint_site_main.rsplit("/", 1)[-1]
 		sharepoint_a = sharepoint_site_translation.rsplit("/", 1)[-1]
 		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
@@ -560,7 +600,7 @@ def translate_products(department):
 			
 			# Update language in A file
 			#Get source and target worksheets
-			file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
+			file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION)
 			target_wb_A = load_workbook(file_stream_target)
 			target_ws_A = f_translate_database.create_sheet(target_wb_A,source_ws,sheet_name)
 			print('sheet created: ', sheet_name)
@@ -571,7 +611,7 @@ def translate_products(department):
 			print('Products to add in A file: ', products_to_add)
 			
 			updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,target_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password,sheet_name)
-			usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
+			usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
 			print('A file updated')
 			
 			finished_languages.append(sheet_name)
@@ -579,7 +619,7 @@ def translate_products(department):
 	
 		# Update EN_CORP in A file
 		#Get source and target worksheets
-		file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
+		file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION)
 		target_wb_A = load_workbook(file_stream_target)
 		target_ws_A = f_translate_database.create_sheet(target_wb_A,source_ws,sheet_name_en_corp)
 		print('sheet created: ', sheet_name_en_corp)
@@ -596,14 +636,14 @@ def translate_products(department):
 		print('Products to add in A file: ', products_to_add)
 			
 		updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,source_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password,sheet_name_en_corp)
-		usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
+		usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
 		print('A file updated')
 			
 		finished_languages.append(sheet_name_en_corp)
 		print("✓ Finished:", sheet_name_en_corp)
 
 		header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-		return render_template("TRANSLATE_DATABASE_TRANSLATED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
+		return render_template("TRANSLATE_DATABASE_TRANSLATED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_folder_main=path_sharepoint_folder_main,path_sharepoint_folder_translation=path_sharepoint_folder_translation,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
 		
 	### ON A FAILURE
 	except f_translate_database.TranslationError as e:
@@ -649,7 +689,7 @@ def resolve_conflict(department):
 	error_message = ""
 	try:
 		### CONFIG SHAREPOINT
-		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 		sharepoint_main = sharepoint_site_main.rsplit("/", 1)[-1]
 		sharepoint_a = sharepoint_site_translation.rsplit("/", 1)[-1]
 		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
@@ -734,7 +774,7 @@ def resolve_conflict(department):
 			
 			# Update language in A file
 			#Get source and target worksheets
-			file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION)
+			file_stream_target  = usharepoint.connect_to_sharepoint_file_in_memory(sharepoint_site_translation, sharepoint_lib,path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION)
 			target_wb_A = load_workbook(file_stream_target)
 			target_ws_A = f_translate_database.create_sheet(target_wb_A,source_ws,sheet_name)
 			print('sheet created: ', sheet_name)
@@ -745,14 +785,14 @@ def resolve_conflict(department):
 			print('Products to add in A file: ', products_to_add)
 			
 			updated_file_stream_A = f_translate_database.Copy_to_A_file( target_wb_A,target_ws,target_ws_A, index_products_to_add,products_to_add,columns_to_translate,is_last_language,password,sheet_name)
-			usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
+			usharepoint.file_to_sharepoint(sharepoint_site_translation, sharepoint_lib, path_sharepoint_folder_translation, path_sharepoint_file_TRANSLATION, updated_file_stream_A)
 			print('A file updated')
 			
 			finished_languages.append(sheet_name)
 			print("✓ Finished:", sheet_name)
 	
 		header_config = {"block_header": "TRANSLATE DATABASE","header_back": True,"header_home": True,"url": url_for('landing', department=department, portal=portal)}
-		return render_template("TRANSLATE_DATABASE_TRANSLATED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
+		return render_template("TRANSLATE_DATABASE_TRANSLATED.html", header_config = header_config, department = department, portal = portal,portal_type = portal_type, sharepoint_main=sharepoint_main,sharepoint_a=sharepoint_a,path_sharepoint_folder_main=path_sharepoint_folder_main,path_sharepoint_folder_translation=path_sharepoint_folder_translation,path_sharepoint_file_MAIN =path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION=path_sharepoint_file_TRANSLATION)
 		
 	### ON A FAILURE
 	except f_translate_database.TranslationError as e:
@@ -808,7 +848,7 @@ def generate_prototype_tds(department):
 	portal_type = session.get("portal", "")[:3]
 	portal = session.get("portal")
 	### CONFIG SHAREPOINT
-	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 	print(portal_type)
 	print(path_sharepoint_folder_main)
@@ -839,7 +879,7 @@ def generation_prototypes(department):
 	error_message = ""
 	try:
 		### CONFIG SHAREPOINT
-		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate , password= sharepoint_config(department,portal_type)
+		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate , password= sharepoint_config(department,portal_type)
 		sharepoint = sharepoint_site_main.rsplit("/", 1)[-1]
 		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 		### GET SHAREPOINT EN-CORP from MAIN EXCEL
@@ -913,7 +953,7 @@ def generate_final_tds(department):
 	portal_type = session.get("portal", "")[:3]
 	portal = session.get("portal")
 	### CONFIG SHAREPOINT
-	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
+	sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate, password = sharepoint_config(department,portal_type)
 	path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 	### GET SHAREPOINT EN-CORP from MAIN EXCEL
 	file_bytes = usharepoint.from_sharepoint_to_bytes(sharepoint_site_main, sharepoint_lib, path_sharepoint_folder_main, path_sharepoint_file_MAIN)
@@ -956,7 +996,7 @@ def generation_final_tds(department):
 	error_message = ""
 	try:
 		### CONFIG SHAREPOINT
-		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate , password= sharepoint_config(department,portal_type)
+		sharepoint_site_main,sharepoint_site_translation,path_sharepoint_folder_main,path_sharepoint_folder_translation,path_sharepoint_folder_images,path_sharepoint_file_MAIN,path_sharepoint_file_TRANSLATION,sheet_name_en_corp,sheet_name_headers,info_pages,columns_to_translate , password= sharepoint_config(department,portal_type)
 		sharepoint = sharepoint_site_main.rsplit("/", 1)[-1]
 		path_sharepoint_file_MAIN=path_sharepoint_file_MAIN.format(department=department)
 		### GET SHAREPOINT EN-CORP from MAIN EXCEL

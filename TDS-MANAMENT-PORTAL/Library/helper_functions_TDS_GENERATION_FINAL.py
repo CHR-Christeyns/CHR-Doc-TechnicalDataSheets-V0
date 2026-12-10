@@ -129,14 +129,17 @@ class TDSGenerationError(Exception):
 ### GENERATION SCRIPT
 def generate_tds_final(department,portal,language,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images,generated_files):
 	### CONFIGURE PATHS
-	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department	
+	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department
+	os.makedirs(path_1 + '/TDS - WORD', exist_ok=True)
+	os.makedirs(path_1 + '/TDS - PDF', exist_ok=True)
 	
 	### START SET UP
 	close_all_word_documents
 					
 	# Get titles from selected language
 	selected_lang = find(database_headers, 'B_Language_country', language)
-	selected_lang = selected_lang.applymap(lambda x: x.upper() if isinstance(x, str) else x)
+	if department.upper() != "TEXTILE CARE":
+		selected_lang = selected_lang.applymap(lambda x: x.upper() if isinstance(x, str) else x)
 
 	# Loop over all products in seleced_products
 	for product in selected_products:
@@ -152,11 +155,18 @@ def generate_tds_final(department,portal,language,database_values,database_heade
 			for index_1 in df_selected_products.index:		
 				# Get Filename
 				print(df_selected_products['A_filename'])
-				file_name = df_selected_products['A_filename'].loc[index_1].strip()+".docx"
+				raw_filename = str(df_selected_products['A_filename'].loc[index_1]).strip()
+				if raw_filename.lower() in ("", "nan", "none"):
+					raw_filename = f"{language}-{df_selected_products['A_Product_Name'].loc[index_1]}-{df_selected_products['A_Version'].loc[index_1]}"
+				if raw_filename.lower().endswith(".docx"):
+					raw_filename = raw_filename[:-5]
+				file_name = raw_filename + ".docx"
 				print('File: ',file_name)
 				
 				# Get correct template
-				template_name = df_selected_products['A_Template'].loc[index_1]+".docx"
+				template_name = df_selected_products['A_Template'].loc[index_1].strip()
+				if not template_name.lower().endswith(".docx"):
+					template_name = template_name + ".docx"
 				print('Template: ',template_name)
 				path_template = path_1 + '/word templates - JINJA/' + template_name
 				doc = DocxTemplate(path_template)	
@@ -206,10 +216,9 @@ def generate_tds_final(department,portal,language,database_values,database_heade
 			generated_files.append({"product": product,"language": language,"pdf": os.path.basename(path_pdf_),"word": os.path.basename(path_word_)})
 		
 		except Exception as e:
-			print(e)
-			print(product)
-			print(language)
-			print(generated_files)
-			raise TDSGenerationError(str(e), failed_product=product, language = language,generated_files=generated_files)
+			import traceback
+			full_tb = traceback.format_exc()
+			print(full_tb)
+			raise TDSGenerationError(f"{e}\n\n{full_tb}", failed_product=product, language = language,generated_files=generated_files) from e
 	print('-> That is all for the TDS generation')
 	return(generated_files)

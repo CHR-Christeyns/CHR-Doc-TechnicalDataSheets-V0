@@ -129,7 +129,9 @@ class TDSGenerationError(Exception):
 ### GENERATION SCRIPT
 def generate_tds_prototype(department,portal,database_values,database_headers,selected_products,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_main,path_sharepoint_folder_images):
 	### CONFIGURE PATHS
-	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department	
+	path_1 = data_dir + "/MASTER DATA/MARKETING_PROJECTS/TDS-MANAGEMENT-PORTAL/" + department
+	os.makedirs(path_1 + '/TDS - WORD', exist_ok=True)
+	os.makedirs(path_1 + '/TDS - PDF', exist_ok=True)
 	
 	### START SET UP
 	close_all_word_documents
@@ -137,7 +139,8 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 					
 	# Get titles from selected language
 	selected_lang = find(database_headers, 'B_Language_country', language)
-	selected_lang = selected_lang.applymap(lambda x: x.upper() if isinstance(x, str) else x)
+	if department.upper() != "TEXTILE CARE":
+		selected_lang = selected_lang.applymap(lambda x: x.upper() if isinstance(x, str) else x)
 
 	# Loop over all products in seleced_products
 	generated_files = []
@@ -148,16 +151,24 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 
 			for index_1 in df_selected_products.index:		
 				# Get Filename
-				file_name = df_selected_products['A_filename'].loc[index_1].strip()+"-WM.docx"
+				raw_filename = str(df_selected_products['A_filename'].loc[index_1]).strip()
+				if raw_filename.lower() in ("", "nan", "none"):
+					raw_filename = f"{language}-{df_selected_products['A_Product_Name'].loc[index_1]}-{df_selected_products['A_Version'].loc[index_1]}"
+				if raw_filename.lower().endswith(".docx"):
+					raw_filename = raw_filename[:-5]
+				file_name = raw_filename + "-WM.docx"
 				
 				# Get correct template
-				template_name = df_selected_products['A_Template'].loc[index_1]+"-WM.docx"
+				template_name = df_selected_products['A_Template'].loc[index_1].strip()
+				if template_name.lower().endswith(".docx"):
+					template_name = template_name[:-5]
+				template_name = template_name + "-WM.docx"
 				print('Template: ',template_name)
 				path_template = path_1 + '/word templates - JINJA/' + template_name
 				doc = DocxTemplate(path_template)	
 		
 				# Render template with correct department helper function
-				func = render_template_map.get(department, {}).get(portal)
+				func = render_template_map.get(department.upper(), {}).get(portal.upper())
 				
 				
 				doc = func(index_1,language,selected_lang,df_selected_products,doc,usharepoint,sharepoint_site, sharepoint_lib,path_sharepoint_folder_images)
@@ -202,6 +213,9 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 			generated_files.append({"product": product,"pdf": os.path.basename(path_pdf_),"word": os.path.basename(path_word_)})
 		
 		except Exception as e:
-			raise TDSGenerationError(str(e), failed_product=product, generated_files=generated_files)
+			import traceback
+			full_tb = traceback.format_exc()
+			print(full_tb)
+			raise TDSGenerationError(f"{e}\n\n{full_tb}", failed_product=product, generated_files=generated_files) from e
 	print('-> That is all for the TDS generation')
 	return(generated_files)
