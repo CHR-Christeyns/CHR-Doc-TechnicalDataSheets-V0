@@ -102,6 +102,18 @@ if branch == "DEV":
 				"columns_to_translate": ["E", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "AB", "AC"],
 				"password": '14031997',
 				"increment_version": False
+			},
+			"PROF. HYGIENE": {
+				"sharepoint_site_main": "christeyns.sharepoint.com:/sites/TDSCREATION",
+				"sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCREATION",
+				"path_sharepoint_folder_main": r"General/{department}/{portal} {department}",
+				"path_sharepoint_folder_images": r"General/{department}/{portal} {department}/IMAGES_picto-graph-logo",
+				"sheet_name_en_corp": 'EN-corp',
+				"sheet_name_headers": 'section_title',
+				"info_pages": ["section_title", "umbrella", "regulatory", "adress"],
+				"columns_to_translate": ["K", "O", "P", "Q", "R", "S", "T", "U", "V", "W"],
+				"password": '14031997',
+				"increment_version": False
 			}
 		}
 	}
@@ -145,6 +157,19 @@ elif branch == "PROD":
                 "sheet_name_headers": 'section_titles',
                 "info_pages": ["section_titles", "Products", "I structure-process-templates", "III picto-logo (B)", "attention points", "tabel templates"],
                 "columns_to_translate": ["E", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "AB", "AC"],
+                "password": '14031997',
+                "increment_version": False
+            },
+            "PROF. HYGIENE": {
+                "sharepoint_site_main": "christeyns.sharepoint.com:/sites/CorporatePHrange-TDSmanagement",
+                "sharepoint_site_translation": "christeyns.sharepoint.com:/sites/TDSCorporateProf.Hygiene-countrychecks",
+                "path_sharepoint_folder_main": "TDS management/{portal} PROF. HYGIENE",
+                "path_sharepoint_folder_translation": "General/{portal} PROF. HYGIENE",
+                "path_sharepoint_folder_images": "TDS management/{portal} PROF. HYGIENE/IMAGES_picto-graph-logo",
+                "sheet_name_en_corp": 'EN-corp',
+                "sheet_name_headers": 'section_title',
+                "info_pages": ["section_title", "umbrella", "regulatory", "adress"],
+                "columns_to_translate": ["K", "O", "P", "Q", "R", "S", "T", "U", "V", "W"],
                 "password": '14031997',
                 "increment_version": False
             },

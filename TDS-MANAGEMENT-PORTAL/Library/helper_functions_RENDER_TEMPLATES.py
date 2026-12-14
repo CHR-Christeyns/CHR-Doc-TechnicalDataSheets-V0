@@ -268,7 +268,212 @@ def render_template_PIS_FOOD_HYGIENE_AGRI(index_1, language, selected_lang, df_s
 # === PROF. HYGIENE ===
 def render_template_TDS_PROF_HYGIENE(index_1, language, selected_lang, df_selected_products, doc, usharepoint,
                                      sharepoint_site, sharepoint_lib, path_sharepoint_folder_images):
-    print("RENDER TEMPLATES FOR TDS PROF. HYGIENE")
+    print('Start rendering template (PROF. HYGIENE)')
+    print('...')
+
+    content_language = {'lang': language}
+
+    # Section heading columns in section_title (uppercased in rendered TDS)
+    ph_heading_columns = {
+        "PROPERTIES2", "INSTRUCTIONS2", "COMPOSITION2", "ENVIRONMENT2",
+        "CHARACTERISTICS2", "LEGISLATION2", "STORAGE2", "PACKAGING2", "NON_WARRANTY2",
+    }
+
+    def _to_loop_items(text):
+        if "|" in text:
+            return [
+                {"_X0X10x1": fields.lstrip().rstrip()}
+                for fields in text.split("|")
+                if fields.strip() != ""
+            ]
+        return [
+            {"_X0X10x1": line.strip()}
+            for line in text.splitlines()
+            if line.strip() != ""
+        ]
+
+    # Fill in section titles and standard language-level texts (Adress, Legislation, Non_warranty) from section_title sheet
+    content_headers = {}
+    for index_2 in selected_lang.index:
+        content_headers = {}
+        for column in selected_lang.columns:
+            raw_val = selected_lang[column].loc[index_2]
+            value = "" if str(raw_val).strip().lower() in ("", "nan", "none") else str(raw_val)
+
+            col_clean = column.strip()
+            col_upper = col_clean.upper()
+
+            # Duplicate LEGISLATION2 / NON_WARRANTY2 columns (read by pandas as .1) or explicit Legislation / Non_warranty columns
+            if col_upper in ("LEGISLATION2.1", "LEGISLATION", "LEGISLATION_TEXT"):
+                content_headers["Legislation"] = _to_loop_items(value) if value else []
+                continue
+            if col_upper in ("NON_WARRANTY2.1", "NON_WARRANTY", "NON_WARRANTY_TEXT"):
+                content_headers["Non_warranty"] = _to_loop_items(value) if value else []
+                continue
+            if col_upper in ("ADRESS2", "ADRESS", "ADDRESS", "ADDRESS2"):
+                addr_val = "\n".join(p.strip() for p in value.split("|") if p.strip()) if "|" in value else value
+                content_headers["Adress"] = addr_val
+                content_headers["ADRESS2"] = addr_val
+                continue
+
+            if col_upper in ph_heading_columns and value:
+                value = value.upper()
+
+            if value == "":
+                parsed_val = ""
+            elif "|" in value:
+                parsed_val = _to_loop_items(value)
+            else:
+                parsed_val = value
+            content_headers[column] = parsed_val
+            # Expose both uppercase and lowercase header keys (e.g. COMPOSITION2 and composition2)
+            content_headers[column.upper()] = parsed_val
+            content_headers[column.lower()] = parsed_val
+
+    if "B_Language_country" in content_headers and "Language" not in content_headers:
+        content_headers["Language"] = content_headers["B_Language_country"]
+
+    # Body sections rendered via {%p for item in <Col> %}{{ item._X0X10x1 |e }}{%p endfor %}
+    ph_loop_columns = {
+        "Highlights", "Properties", "Instructions", "Composition", "Environment",
+        "Characteristics", "Storage", "Packaging", "Legislation", "Non_warranty",
+    }
+
+    # Initialize default empty placeholders for images
+    content_values = {
+        "PP": "",
+        "EU_ec": "",
+        "ICON": "",
+    }
+    pictures_files_cache = None
+    ecolabels_files_cache = None
+    icons_files_cache = None
+
+    def _list_image_folder(subfolder_name):
+        """List image files in IMAGES_picto-graph-logo/<subfolder_name>, falling back to IMAGES_picto-graph-logo root."""
+        subfolder_path = f"{path_sharepoint_folder_images}/{subfolder_name}"
+        try:
+            folder_items = usharepoint.connect_to_sharepoint_folder(
+                sharepoint_site, sharepoint_lib, subfolder_path
+            )
+            used_folder = subfolder_path
+        except Exception:
+            folder_items = usharepoint.connect_to_sharepoint_folder(
+                sharepoint_site, sharepoint_lib, path_sharepoint_folder_images
+            )
+            used_folder = path_sharepoint_folder_images
+        files_map = {
+            os.path.splitext(item["name"])[0]: item["name"]
+            for item in folder_items.get("value", [])
+            if item["name"].lower().endswith((".png", ".jpg", ".jpeg"))
+        }
+        return used_folder, files_map
+
+    # Fill in product values in template
+    for column in df_selected_products.columns:
+        raw_val = df_selected_products[column].loc[index_1]
+        value = "" if str(raw_val).strip().lower() in ("", "nan", "none") else str(raw_val)
+
+        if value == "":
+            content_values[column] = [] if column in ph_loop_columns else ""
+            continue
+
+        if column in ph_loop_columns:
+            if "|" in value:
+                content_values[column] = [
+                    {"_X0X10x1": fields.lstrip().rstrip()}
+                    for fields in value.split("|")
+                    if fields.strip() != ""
+                ]
+            else:
+                content_values[column] = [
+                    {"_X0X10x1": line.strip()}
+                    for line in value.splitlines()
+                    if line.strip() != ""
+                ]
+        elif "|" in value:
+            content_values[column] = [
+                {"_X0X10x1": fields.lstrip().rstrip()}
+                for fields in value.split("|")
+                if fields.strip() != ""
+            ]
+        else:
+            content_values[column] = value
+
+        # Product Picture (PP-...) from Pictures subfolder (or root IMAGES_picto-graph-logo)
+        if "PP" in value and column in ("Product_Picture", "Icon"):
+            if pictures_files_cache is None:
+                pictures_files_cache = _list_image_folder("Pictures")
+            pic_folder, pic_map = pictures_files_cache
+            val_clean = value.strip()
+            matched_name = pic_map.get(val_clean)
+            if not matched_name:
+                matches = [code for code in pic_map if code in val_clean]
+                if matches:
+                    matched_name = pic_map[max(matches, key=len)]
+            if matched_name:
+                image_stream = usharepoint.from_sharepoint_to_bytes(
+                    sharepoint_site, sharepoint_lib, pic_folder, matched_name
+                )
+                content_values["PP"] = InlineImage(doc, image_stream, height=Mm(32))
+            else:
+                print(f"Warning: Product picture '{val_clean}' not found in {pic_folder}")
+
+        # Optional non-PP icon in Icon column
+        elif column == "Icon" and value.strip().lower() != "no":
+            if icons_files_cache is None:
+                try:
+                    icons_files_cache = _list_image_folder("Icons")
+                except Exception:
+                    icons_files_cache = (path_sharepoint_folder_images, {})
+            icon_folder, icon_map = icons_files_cache
+            val_clean = value.strip()
+            matched_name = icon_map.get(val_clean)
+            if matched_name:
+                image_stream = usharepoint.from_sharepoint_to_bytes(
+                    sharepoint_site, sharepoint_lib, icon_folder, matched_name
+                )
+                content_values["ICON"] = InlineImage(doc, image_stream, width=Mm(20))
+
+        # Ecolabel (E_U_...) from Ecolabels subfolder (or root IMAGES_picto-graph-logo)
+        if "E_U" in value and column == "Eco-logo":
+            if ecolabels_files_cache is None:
+                ecolabels_files_cache = _list_image_folder("Ecolabels")
+            eco_folder, eco_map = ecolabels_files_cache
+            val_clean = value.strip()
+            matched_name = eco_map.get(val_clean)
+            if not matched_name:
+                matches = [code for code in eco_map if code in val_clean]
+                if matches:
+                    matched_name = eco_map[max(matches, key=len)]
+            if matched_name:
+                image_stream = usharepoint.from_sharepoint_to_bytes(
+                    sharepoint_site, sharepoint_lib, eco_folder, matched_name
+                )
+                content_values["EU_ec"] = InlineImage(doc, image_stream, width=Mm(30))
+            else:
+                print(f"Warning: Ecolabel '{val_clean}' not found in {eco_folder}")
+
+    # Provide fallback aliases so existing PH templates work without manual placeholder edits
+    alias_map = {
+        "A_Product_Name": ["Product_Name"],
+        "A_Version": ["Version"],
+        "A_Product_description": ["Product_Description", "Product_description"],
+        "A_Template": ["Template"],
+        "A_Status": ["Status"],
+    }
+    for new_col, old_cols in alias_map.items():
+        if new_col in content_values:
+            for old_col in old_cols:
+                if old_col not in content_values:
+                    content_values[old_col] = content_values[new_col]
+
+    content_values.update(content_headers)
+    content_values.update(content_language)
+    doc.render(content_values)
+
+    print('Rendering finished')
+    return doc
 
 
 def render_template_PIS_PROF_HYGIENE(index_1, language, selected_lang, df_selected_products, doc, usharepoint,
