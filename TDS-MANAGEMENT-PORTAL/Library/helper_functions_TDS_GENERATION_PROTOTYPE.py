@@ -139,7 +139,7 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 					
 	# Get titles from selected language
 	selected_lang = find(database_headers, 'B_Language_country', language)
-	if department.upper() != "TEXTILE CARE":
+	if department.upper() not in ("TEXTILE CARE", "PROF. HYGIENE"):
 		selected_lang = selected_lang.applymap(lambda x: x.upper() if isinstance(x, str) else x)
 
 	# Loop over all products in seleced_products

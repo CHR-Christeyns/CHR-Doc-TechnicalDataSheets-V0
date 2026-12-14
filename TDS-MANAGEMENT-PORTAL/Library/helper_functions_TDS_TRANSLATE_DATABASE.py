@@ -37,9 +37,15 @@ def create_word_map(df_headers, sheet_name):  # !
     if 'B_shelf_life_months' in df_headers.columns:
         df_headers[['B_shelf_life', 'B_months']] = df_headers['B_shelf_life_months'].str.split(' / ', expand=True)
 
-    row_en = df_headers[df_headers['B_Language_country'] == 'EN-corp'].iloc[0]
-    row_target = df_headers[df_headers['B_Language_country'] == sheet_name].iloc[0]
-    word_map = dict(zip(row_en.drop('B_Language_country'), row_target.drop('B_Language_country')))
+    cols_to_drop = [c for c in ('B_Language_country', 'B_translation_status', 'B_owner') if c in df_headers.columns]
+    row_en = df_headers[df_headers['B_Language_country'] == 'EN-corp'].iloc[0].drop(cols_to_drop)
+    row_target = df_headers[df_headers['B_Language_country'] == sheet_name].iloc[0].drop(cols_to_drop)
+    word_map = {
+        k: v
+        for k, v in zip(row_en, row_target)
+        if str(k).strip().lower() not in ('', 'nan', 'none')
+        and str(v).strip().lower() not in ('', 'nan', 'none')
+    }
     return (word_map)
 
 
