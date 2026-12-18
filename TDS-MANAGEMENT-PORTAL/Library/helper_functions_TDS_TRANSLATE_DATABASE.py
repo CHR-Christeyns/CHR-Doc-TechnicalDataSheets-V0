@@ -1,5 +1,6 @@
 ### IMPORT PACKAGES
 from openpyxl import load_workbook, Workbook
+from openpyxl.worksheet.formula import ArrayFormula
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils.dataframe import dataframe_to_rows
 from openpyxl.worksheet.cell_range import CellRange
@@ -225,7 +226,12 @@ def rows_to_translate(source_ws, target_ws, selected_products, existing_products
 
 def copy_row_values(source_ws, target_ws, source_row, target_row):
     for col in range(1, source_ws.max_column + 1):
-        target_ws.cell(row=target_row, column=col).value = source_ws.cell(row=source_row, column=col).value
+        val = source_ws.cell(row=source_row, column=col).value
+        target_cell = target_ws.cell(row=target_row, column=col)
+        if isinstance(val, ArrayFormula):
+            target_cell.value = ArrayFormula(ref=target_cell.coordinate, text=val.text)
+        else:
+            target_cell.value = val
 
 
 def replace_from_map(text, word_map):
@@ -273,7 +279,7 @@ def translate_database_in_MAIN(source_wb, source_ws, target_ws, index_products_t
                 for cell in target_ws[row]:
                     if isinstance(cell.value, str):
                         text = replace_from_map(cell.value, word_map)
-                        cell.value = text.replace("en-corp", sheet_name)
+                        cell.value = re.sub(r"en-corp", sheet_name, text, flags=re.IGNORECASE)
 
         # Change status of EN-corp if last language
         if is_last_language:

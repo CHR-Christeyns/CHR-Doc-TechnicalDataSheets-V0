@@ -39,6 +39,48 @@ render_template_map = {
     },
 }
 		
+DEPT_SHORT_CODES = {
+    "PROF. HYGIENE": "PH",
+    "FOOD HYGIENE": "FH",
+    "FOOD HYGIENE AGRI": "AG",
+    "TEXTILE CARE": "TC",
+    "LIFE SCIENCE": "LS",
+}
+
+
+def resolve_tds_filename(df_row_source, index_1, department, portal, language):
+    fname_col = next((c for c in df_row_source.columns if c.strip().lower() == "a_filename"), None)
+    raw_filename = str(df_row_source[fname_col].loc[index_1]).strip() if fname_col else ""
+
+    if raw_filename.lower() not in ("", "nan", "none") and not raw_filename.startswith("="):
+        base_name = raw_filename
+    else:
+        prod_name = str(df_row_source["A_Product_Name"].loc[index_1]).strip()
+        ver_col = next((c for c in df_row_source.columns if c.strip().lower() in ("a_version", "version")), None)
+        version = str(df_row_source[ver_col].loc[index_1]).strip() if ver_col else ""
+        if version.lower() in ("nan", "none"):
+            version = ""
+
+        lang_part = "en-corp" if language.strip().lower() == "en-corp" else language.strip()
+        dpt_col = next((c for c in df_row_source.columns if c.strip().lower() in ("a_tds_dpt", "tds_dpt")), None)
+        dpt_val = str(df_row_source[dpt_col].loc[index_1]).strip() if dpt_col else ""
+        if dpt_val.lower() in ("", "nan", "none"):
+            portal_prefix = portal.strip().split()[0].upper() if portal else "TDS"
+            dept_code = DEPT_SHORT_CODES.get(department.strip().upper(), department.strip().upper())
+            dpt_val = f"{portal_prefix} {dept_code}_{lang_part}"
+        else:
+            if "_" not in dpt_val:
+                dpt_val = f"{dpt_val}_{lang_part}"
+            elif language.strip().lower() != "en-corp" and dpt_val.lower().endswith("_en-corp"):
+                dpt_val = dpt_val[:-8] + f"_{lang_part}"
+
+        base_name = f"{prod_name}_{dpt_val}_{version}" if version else f"{prod_name}_{dpt_val}"
+
+    if base_name.lower().endswith(".docx"):
+        base_name = base_name[:-5]
+    return base_name
+
+
 ### USED DEFINITIONS
 def find(dfname, columname, value):
     found = dfname.loc[dfname[columname].str.lower() == value.lower()]
@@ -151,11 +193,7 @@ def generate_tds_prototype(department,portal,database_values,database_headers,se
 
 			for index_1 in df_selected_products.index:		
 				# Get Filename
-				raw_filename = str(df_selected_products['A_filename'].loc[index_1]).strip()
-				if raw_filename.lower() in ("", "nan", "none"):
-					raw_filename = f"{language}-{df_selected_products['A_Product_Name'].loc[index_1]}-{df_selected_products['A_Version'].loc[index_1]}"
-				if raw_filename.lower().endswith(".docx"):
-					raw_filename = raw_filename[:-5]
+				raw_filename = resolve_tds_filename(df_selected_products, index_1, department, portal, language)
 				file_name = raw_filename + "-WM.docx"
 				
 				# Get correct template
