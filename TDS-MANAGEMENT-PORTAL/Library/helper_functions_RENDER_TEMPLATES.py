@@ -1,7 +1,7 @@
 ### IMPORT PACKAGES
 import os
 import sys
-from docxtpl import InlineImage
+from docform import InlineImage
 from docx.shared import Mm
 
 

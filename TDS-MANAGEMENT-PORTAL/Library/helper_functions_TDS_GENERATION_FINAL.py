@@ -1,6 +1,6 @@
 ### IMPORT PACKAGES
 import pandas as pd
-from docxtpl import DocxTemplate, InlineImage
+from docform import DocxTemplate, InlineImage
 import pythoncom
 import win32com.client
 import time

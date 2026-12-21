@@ -2,7 +2,7 @@
 import os
 import sys
 import pandas as pd
-from docxtpl import InlineImage
+from docform import InlineImage
 from docx.shared import Mm
 sys.path.insert(0,"..\\")
 sys.path.insert(0,"C:\\DEV GITHUB ET\\UTILS\\4.0")
